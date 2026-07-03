@@ -7,15 +7,22 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+export const ThemeMode = {
+  LIGHT: 'light',
+  DARK: 'dark',
+} as const;
+
+export type ThemeType = (typeof ThemeMode)[keyof typeof ThemeMode];
+
 export const Colors = {
-  light: {
+  [ThemeMode.LIGHT]: {
     text: '#000000',
     background: '#ffffff',
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
   },
-  dark: {
+  [ThemeMode.DARK]: {
     text: '#ffffff',
     background: '#000000',
     backgroundElement: '#212225',
@@ -24,7 +31,16 @@ export const Colors = {
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export const StaticColors = {
+  BrownText: '#753a06ff',
+  Black: '#282C34',
+  White: '#ffffff',
+  Red: '#D72B2F',
+  SkyBlue: '#00D8FF',
+} as const;
+
+export type ThemeColor = keyof (typeof Colors)[typeof ThemeMode.LIGHT] &
+  keyof (typeof Colors)[typeof ThemeMode.DARK];
 
 export const Fonts = Platform.select({
   ios: {

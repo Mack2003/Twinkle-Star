@@ -1,6 +1,6 @@
 {
   "*.{js,jsx,ts,tsx}": [
-    "eslint --fix",
+    "eslint --config .eslintrc.js --fix",
     "prettier --write"
   ],
   "*.{json,md}": [
