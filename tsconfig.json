@@ -18,7 +18,8 @@
       "@services/*": ["./src/services/*"],
       "@worlds/*": ["./src/worlds/*"],
       "@types/*": ["./src/types/*"]
-    }
+    },
+    "types": ["jest"]
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

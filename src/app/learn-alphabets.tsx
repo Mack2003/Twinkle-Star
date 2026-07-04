@@ -1,3 +1,4 @@
+import Button3D from '@/components/Button3D';
 import SubjectCard from '@/components/SubjectCard';
 import {
   BOOK_KNOW_YOUR_ALPHABET,
@@ -21,12 +22,17 @@ export default function LearnAlphabetsScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
+        <Button3D
+          backgroundColor="#00D8FF"
+          shadowColor="#00B5D6"
+          depth={4}
+          borderRadius={20}
           onPress={triggerVibration(() => router.back(), 'click')}
+          containerStyle={styles.backButtonContainer}
+          innerStyle={styles.backButtonInner}
         >
           <Ionicons name="arrow-back" size={24} color="#000" />
-        </TouchableOpacity>
+        </Button3D>
         <Text style={styles.headerTitle}>Learn Alphabets</Text>
       </View>
 
@@ -59,7 +65,7 @@ export default function LearnAlphabetsScreen() {
           subtitle="Learn your letters!"
           color="#9A8C10" // Olive Gold
           imageSource={BOOK_KNOW_YOUR_ALPHABET}
-          onPress={() => {}}
+          onPress={() => router.push('/learn-abcd')}
         />
 
         <SubjectCard
@@ -125,6 +131,15 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: 'bold',
     color: StaticColors.BrownText, // Olive Gold
+  },
+  backButtonContainer: {
+    width: 40,
+    height: 44, // 40 + 4 depth
+    marginRight: 15,
+  },
+  backButtonInner: {
+    width: 40,
+    height: 40,
   },
   toggleContainer: {
     paddingHorizontal: 20,

@@ -1,0 +1,128 @@
+import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
+
+export interface SpeechRecognitionConfig {
+  /**
+   * The number of milliseconds of silence before we assume the user has stopped speaking.
+   * @default 3000
+   */
+  cooldownMs?: number;
+  /**
+   * The language to recognize. Use BCP-47 format.
+   * Examples: 'en-US' (English), 'bn-IN' or 'bn-BD' (Bengali).
+   * @default 'en-US'
+   */
+  lang?: string;
+  /**
+   * Provide a list of words or letters you are expecting the user to say.
+   * This heavily biases the recognition engine to listen for these specific sounds,
+   * which is incredibly important when listening for single letters (like "A") or short words.
+   */
+  expectedWords?: string[];
+  /**
+   * Restrict to offline on-device recognition if true.
+   * @default false
+   */
+  requiresOnDeviceRecognition?: boolean;
+}
+
+/**
+ * Listens to the user's voice and returns the recognized text asynchronously.
+ * Automatically stops listening when the user stops speaking for the specified cooldown duration.
+ *
+ * @param config Configuration options for language, cooldown, and contextual hints.
+ * @returns A Promise that resolves to the final recognized string.
+ */
+export async function listenForSpeech(config: SpeechRecognitionConfig = {}): Promise<string> {
+  const {
+    cooldownMs = 3000,
+    lang = 'en-US',
+    expectedWords,
+    requiresOnDeviceRecognition = false,
+  } = config;
+
+  // 1. Request microphone and speech recognition permissions
+  const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+  if (!granted) {
+    throw new Error('Speech recognition permission denied by user.');
+  }
+
+  return new Promise((resolve, reject) => {
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let finalResult = '';
+
+    const clearSilencingTimeout = () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+
+    const cleanupAndStop = () => {
+      clearSilencingTimeout();
+      resultListener.remove();
+      errorListener.remove();
+      endListener.remove();
+
+      // Stop the underlying recognition engine
+      try {
+        ExpoSpeechRecognitionModule.stop();
+      } catch (e) {
+        // Ignore stop errors if it's already stopped
+      }
+    };
+
+    const resetSilencingTimeout = () => {
+      clearSilencingTimeout();
+      timeoutId = setTimeout(() => {
+        // User hasn't spoken for `cooldownMs`. Resolve with whatever we have so far.
+        cleanupAndStop();
+        resolve(finalResult.trim());
+      }, cooldownMs);
+    };
+
+    // 2. Attach listeners
+    const resultListener = ExpoSpeechRecognitionModule.addListener('result', (event) => {
+      // Whenever we get a partial or final result, user is actively speaking! Reset the silent timeout.
+      resetSilencingTimeout();
+
+      if (event.results && event.results.length > 0) {
+        // The first result in the array is usually the highest confidence transcript
+        finalResult = event.results[0].transcript;
+      }
+
+      // If the engine natively declares this result as final, we can stop immediately.
+      if (event.isFinal) {
+        cleanupAndStop();
+        resolve(finalResult.trim());
+      }
+    });
+
+    const errorListener = ExpoSpeechRecognitionModule.addListener('error', (event) => {
+      cleanupAndStop();
+      reject(new Error(event.error));
+    });
+
+    const endListener = ExpoSpeechRecognitionModule.addListener('end', () => {
+      // The engine naturally ended listening.
+      cleanupAndStop();
+      resolve(finalResult.trim());
+    });
+
+    // 3. Start listening
+    try {
+      ExpoSpeechRecognitionModule.start({
+        lang,
+        interimResults: true, // Crucial for getting partial updates to reset the silent timeout!
+        maxAlternatives: 1,
+        contextualStrings: expectedWords,
+        requiresOnDeviceRecognition,
+      });
+
+      // Start the initial countdown. If they say absolutely nothing, this will trigger.
+      resetSilencingTimeout();
+    } catch (e) {
+      cleanupAndStop();
+      reject(e);
+    }
+  });
+}
