@@ -1,3 +1,4 @@
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
 import SubjectCard from '@/components/SubjectCard';
 import {
@@ -5,21 +6,19 @@ import {
   PENCIL_DRAW_YOUR_ALPHABET,
   ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET,
   STAR_SIGN_POEM_AND_LEARN,
-  TURTLE_KNOW_YOUR_ALPHABET_WITH_OBJECT,
 } from '@/constants/images';
 import { StaticColors } from '@/constants/theme';
-import { triggerVibration } from '@/utils/vibrationControl';
+import { triggerInteraction } from '@/utils/vibrationControl';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function LearnAlphabetsScreen() {
   const [language, setLanguage] = useState<'english' | 'bengali'>('english');
 
   return (
-    <SafeAreaView style={styles.container}>
+    <AvoidingViewScreenWrapper backgroundColor="#F7F7F7">
       {/* Header */}
       <View style={styles.header}>
         <Button3D
@@ -27,7 +26,7 @@ export default function LearnAlphabetsScreen() {
           shadowColor="#00B5D6"
           depth={4}
           borderRadius={20}
-          onPress={triggerVibration(() => router.back(), 'click')}
+          onPress={triggerInteraction(() => router.back(), 'click')}
           containerStyle={styles.backButtonContainer}
           innerStyle={styles.backButtonInner}
         >
@@ -69,19 +68,11 @@ export default function LearnAlphabetsScreen() {
         />
 
         <SubjectCard
-          title="A is for Apple"
-          subtitle="Words that start with A, B, C..."
-          color="#E52323" // Red
-          imageSource={TURTLE_KNOW_YOUR_ALPHABET_WITH_OBJECT}
-          onPress={() => {}}
-        />
-
-        <SubjectCard
           title="Alphabet Games"
           subtitle="Play and match letters!"
           color="#0C7785" // Teal
           imageSource={ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET}
-          onPress={() => {}}
+          onPress={() => router.push('/games')}
         />
 
         <SubjectCard
@@ -100,7 +91,7 @@ export default function LearnAlphabetsScreen() {
           onPress={() => {}}
         />
       </ScrollView>
-    </SafeAreaView>
+    </AvoidingViewScreenWrapper>
   );
 }
 

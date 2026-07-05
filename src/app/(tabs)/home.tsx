@@ -1,4 +1,5 @@
 import MenuCard from '@/components/MenuCard';
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import { Colors, ThemeMode } from '@/constants/theme';
 import {
   BACKGROUNDIMAGE_FOREST_DARK,
@@ -9,21 +10,22 @@ import {
   CARTOON_GIRL_EXPLORE_AND_LEARN_WORDS,
 } from '@/constants/images';
 import { useUserStore } from '@/store/userStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function HomeScreen() {
-  const { name, theme } = useUserStore();
+  const { name } = useUserStore();
+  const { theme } = useSettingsStore();
   const currentColors = Colors[theme];
 
   // Using the requested dummy image
   const dummyAvatar = BACKGROUNDIMAGE_FOREST_DARK;
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: currentColors.background }]}>
+    <AvoidingViewScreenWrapper backgroundColor={currentColors.background}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -112,7 +114,7 @@ export default function HomeScreen() {
           </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </AvoidingViewScreenWrapper>
   );
 }
 

@@ -1,24 +1,21 @@
 import { Colors, ThemeMode } from '@/constants/theme';
 import { useUserStore } from '@/store/userStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { router } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { triggerVibration } from '@/utils/vibrationControl';
+import { triggerInteraction } from '@/utils/vibrationControl';
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 
 export default function SettingsScreen() {
-  const {
-    name,
-    age,
-    theme,
-    vibrationEnabled,
-    setOnboarded,
-    setUser,
-    setTheme,
-    setVibrationEnabled,
-  } = useUserStore();
+  const { name, age, setOnboarded, setUser } = useUserStore();
+
+  const { theme, vibrationEnabled, soundEnabled, setTheme, setVibrationEnabled, setSoundEnabled } =
+    useSettingsStore();
+
   const currentColors = Colors[theme];
 
   const handleReset = () => {
-    triggerVibration('error');
+    triggerInteraction('error');
     // Clear user data and send back to onboarding
     setUser('', 0, '');
     setOnboarded(false);
@@ -26,7 +23,7 @@ export default function SettingsScreen() {
   };
 
   const toggleTheme = () => {
-    triggerVibration('click');
+    triggerInteraction('click');
     setTheme(theme === ThemeMode.LIGHT ? ThemeMode.DARK : ThemeMode.LIGHT);
   };
 
@@ -35,42 +32,63 @@ export default function SettingsScreen() {
     setVibrationEnabled(newState);
     // If we just turned it on, play a confirming vibration (forcing it since state hasn't flushed everywhere yet)
     if (newState) {
-      triggerVibration('info', true);
+      triggerInteraction('info', true);
+    }
+  };
+
+  const toggleSound = () => {
+    const newState = !soundEnabled;
+    setSoundEnabled(newState);
+    if (newState) {
+      triggerInteraction('info', true);
     }
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: currentColors.background }]}>
-      <Text style={[styles.title, { color: currentColors.text }]}>Settings</Text>
+    <AvoidingViewScreenWrapper backgroundColor={currentColors.background}>
+      <View style={styles.container}>
+        <Text style={[styles.title, { color: currentColors.text }]}>Settings</Text>
 
-      <View style={[styles.profileSection, { backgroundColor: currentColors.backgroundElement }]}>
-        <Text style={[styles.label, { color: '#FFD700' }]}>Current Profile</Text>
-        <Text style={[styles.info, { color: currentColors.text }]}>Name: {name || 'Not set'}</Text>
-        <Text style={[styles.info, { color: currentColors.text }]}>Age: {age || 'Not set'}</Text>
+        <View style={[styles.profileSection, { backgroundColor: currentColors.backgroundElement }]}>
+          <Text style={[styles.label, { color: '#FFD700' }]}>Current Profile</Text>
+          <Text style={[styles.info, { color: currentColors.text }]}>
+            Name: {name || 'Not set'}
+          </Text>
+          <Text style={[styles.info, { color: currentColors.text }]}>Age: {age || 'Not set'}</Text>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
+          onPress={toggleTheme}
+        >
+          <Text style={[styles.buttonText, { color: currentColors.text }]}>
+            Toggle Theme (Current: {theme})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
+          onPress={toggleVibration}
+        >
+          <Text style={[styles.buttonText, { color: currentColors.text }]}>
+            Vibration: {vibrationEnabled ? 'ON' : 'OFF'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
+          onPress={toggleSound}
+        >
+          <Text style={[styles.buttonText, { color: currentColors.text }]}>
+            Tap Sounds: {soundEnabled ? 'ON' : 'OFF'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.button} onPress={handleReset}>
+          <Text style={styles.buttonText}>Reset Profile & Restart</Text>
+        </TouchableOpacity>
       </View>
-
-      <TouchableOpacity
-        style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
-        onPress={toggleTheme}
-      >
-        <Text style={[styles.buttonText, { color: currentColors.text }]}>
-          Toggle Theme (Current: {theme})
-        </Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
-        onPress={toggleVibration}
-      >
-        <Text style={[styles.buttonText, { color: currentColors.text }]}>
-          Vibration: {vibrationEnabled ? 'ON' : 'OFF'}
-        </Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity style={styles.button} onPress={handleReset}>
-        <Text style={styles.buttonText}>Reset Profile & Restart</Text>
-      </TouchableOpacity>
-    </View>
+    </AvoidingViewScreenWrapper>
   );
 }
 

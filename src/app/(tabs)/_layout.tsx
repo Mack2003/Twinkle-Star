@@ -1,10 +1,10 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useUserStore } from '@/store/userStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { Colors } from '@/constants/theme';
 
 export default function TabsLayout() {
-  const theme = useUserStore((state) => state.theme);
+  const theme = useSettingsStore((state) => state.theme);
   const currentColors = Colors[theme];
 
   return (

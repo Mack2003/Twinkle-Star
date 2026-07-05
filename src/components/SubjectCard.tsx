@@ -1,7 +1,8 @@
 import { adjustColor } from '@/utils/color';
-import { triggerVibration } from '@/utils/vibrationControl';
+import { triggerInteraction } from '@/utils/vibrationControl';
 import { Image } from 'expo-image';
-import { ImageSourcePropType, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useRef } from 'react';
+import { Animated, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 
 interface SubjectCardProps {
   title: string;
@@ -18,45 +19,83 @@ export default function SubjectCard({
   imageSource,
   onPress,
 }: SubjectCardProps) {
-  // Generate a darker shade for the 3D bottom border
   const darkerColor = adjustColor(color, 0.2);
+  const animatedValue = useRef(new Animated.Value(0)).current;
+  const depth = 8;
+
+  const handlePress = () => {
+    // 1. Play sound/vibrate immediately without navigating
+    triggerInteraction(() => {}, 'click')();
+
+    // 2. Animate down
+    Animated.timing(animatedValue, {
+      toValue: depth,
+      duration: 100,
+      useNativeDriver: true,
+    }).start(() => {
+      // 3. Animate back up
+      Animated.timing(animatedValue, {
+        toValue: 0,
+        duration: 100,
+        useNativeDriver: true,
+      }).start(() => {
+        // 4. Finally, navigate
+        onPress();
+      });
+    });
+  };
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
-      onPress={triggerVibration(onPress, 'click')}
-      style={[
-        styles.card,
-        {
-          borderColor: color,
-          borderBottomColor: darkerColor,
-        },
-      ]}
-    >
-      <View style={styles.imageContainer}>
-        <Image source={imageSource} style={styles.image} contentFit="cover" />
-      </View>
-      <View style={styles.textContainer}>
-        <Text style={[styles.title, { color: color }]}>{title}</Text>
-        <Text style={styles.subtitle} numberOfLines={2}>
-          {subtitle}
-        </Text>
-      </View>
-    </TouchableOpacity>
+    <Pressable onPress={handlePress} style={[styles.container, { paddingBottom: depth }]}>
+      {/* Shadow layer to simulate the bottom border */}
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: darkerColor,
+            borderColor: darkerColor,
+            borderWidth: 2,
+            borderRadius: 24,
+            top: depth,
+          },
+        ]}
+      />
+      {/* Top interactable layer */}
+      <Animated.View
+        style={[
+          styles.innerCard,
+          {
+            borderColor: color,
+            transform: [{ translateY: animatedValue }],
+          },
+        ]}
+      >
+        <View style={styles.imageContainer}>
+          <Image source={imageSource} style={styles.image} contentFit="cover" />
+        </View>
+        <View style={styles.textContainer}>
+          <Text style={[styles.title, { color: color }]}>{title}</Text>
+          <Text style={styles.subtitle} numberOfLines={2}>
+            {subtitle}
+          </Text>
+        </View>
+      </Animated.View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  container: {
+    marginVertical: 10,
+    width: '100%',
+  },
+  innerCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 15,
-    marginVertical: 10,
     borderWidth: 2,
-    borderBottomWidth: 8,
-    width: '100%',
   },
   imageContainer: {
     width: 120,

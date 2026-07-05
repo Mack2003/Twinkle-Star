@@ -23,6 +23,10 @@ export interface SpeechRecognitionConfig {
    * @default false
    */
   requiresOnDeviceRecognition?: boolean;
+  /**
+   * Target letter for checking if ANY word starts with it.
+   */
+  expectedLetter?: string;
 }
 
 /**
@@ -38,6 +42,7 @@ export async function listenForSpeech(config: SpeechRecognitionConfig = {}): Pro
     lang = 'en-US',
     expectedWords,
     requiresOnDeviceRecognition = false,
+    expectedLetter,
   } = config;
 
   // 1. Request microphone and speech recognition permissions
@@ -88,6 +93,33 @@ export async function listenForSpeech(config: SpeechRecognitionConfig = {}): Pro
       if (event.results && event.results.length > 0) {
         // The first result in the array is usually the highest confidence transcript
         finalResult = event.results[0].transcript;
+
+        // --- FAST-EXIT LOGIC FOR SINGLE WORDS/LETTERS ---
+        // If the engine is in continuous mode, it normally waits for 3 seconds of silence.
+        // But for ABCD games, if they say the expected word, we want to succeed instantly!
+        const spokenLower = finalResult.toLowerCase();
+        let hasMatch = false;
+
+        if (expectedWords && expectedWords.length > 0) {
+          // We use word boundaries \b to ensure 'c' doesn't match 'back' or 'car'
+          hasMatch = expectedWords.some((keyword) => {
+            const escapedKeyword = keyword.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = new RegExp(`\\b${escapedKeyword}\\b`, 'i');
+            return regex.test(spokenLower);
+          });
+        }
+
+        // Feature: Allow ANY word that starts with the expected letter!
+        if (!hasMatch && expectedLetter) {
+          const words = spokenLower.split(/\s+/);
+          hasMatch = words.some((w) => w.startsWith(expectedLetter.toLowerCase()));
+        }
+
+        if (hasMatch) {
+          cleanupAndStop();
+          resolve(finalResult.trim());
+          return; // Exit listener immediately!
+        }
       }
 
       // If the engine natively declares this result as final, we can stop immediately.
@@ -116,6 +148,7 @@ export async function listenForSpeech(config: SpeechRecognitionConfig = {}): Pro
         maxAlternatives: 1,
         contextualStrings: expectedWords,
         requiresOnDeviceRecognition,
+        iosTaskHint: 'search', // 'search' mode expects short words/phrases instead of long dictation
       });
 
       // Start the initial countdown. If they say absolutely nothing, this will trigger.
@@ -125,4 +158,15 @@ export async function listenForSpeech(config: SpeechRecognitionConfig = {}): Pro
       reject(e);
     }
   });
+}
+
+/**
+ * Forcefully aborts any active speech recognition session.
+ */
+export function stopListening() {
+  try {
+    ExpoSpeechRecognitionModule.stop();
+  } catch (e) {
+    // Ignore errors if not listening
+  }
 }

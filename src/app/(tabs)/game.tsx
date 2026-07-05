@@ -1,5 +1,6 @@
 import ScoreCounter from '@/components/common/scoreCounter';
 import FallingCircles from '@/components/FallingCircles';
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import { Canvas, Image, useCanvasRef, useImage } from '@shopify/react-native-skia';
 import * as Haptics from 'expo-haptics';
 import { useLayoutEffect, useState } from 'react';
@@ -61,14 +62,16 @@ export default function IndexScreen() {
   const gesturesMixed = Gesture.Simultaneous(gesture, longpress, gestureTap);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <GestureDetector gesture={gesturesMixed}>
-        <Canvas ref={ref} style={{ flex: 1 }}>
-          <Image image={image} fit="cover" x={0} y={0} width={rect.width} height={rect.height} />
-          <ScoreCounter ref={ref} />
-          <FallingCircles tapCoordinates={tapCoordinates} />
-        </Canvas>
-      </GestureDetector>
-    </GestureHandlerRootView>
+    <AvoidingViewScreenWrapper edges={[]}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <GestureDetector gesture={gesturesMixed}>
+          <Canvas ref={ref} style={{ flex: 1 }}>
+            <Image image={image} fit="cover" x={0} y={0} width={rect.width} height={rect.height} />
+            <ScoreCounter ref={ref} />
+            <FallingCircles tapCoordinates={tapCoordinates} />
+          </Canvas>
+        </GestureDetector>
+      </GestureHandlerRootView>
+    </AvoidingViewScreenWrapper>
   );
 }

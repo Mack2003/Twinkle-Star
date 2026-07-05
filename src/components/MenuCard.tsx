@@ -1,5 +1,5 @@
 import { adjustColor } from '@/utils/color';
-import { triggerVibration } from '@/utils/vibrationControl';
+import { triggerInteraction } from '@/utils/vibrationControl';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { ImageSourcePropType, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -16,7 +16,7 @@ export default function MenuCard({ title, subtitle, color, imageSource, onPress 
   return (
     <TouchableOpacity
       activeOpacity={0.8}
-      onPress={triggerVibration(onPress, 'click')}
+      onPress={triggerInteraction(onPress, 'click')}
       style={[styles.card, { backgroundColor: color, borderColor: adjustColor(color, 0.1) }]}
     >
       <View style={styles.imageContainer}>

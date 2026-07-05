@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
-import { router } from 'expo-router';
 import { useUserStore } from '@/store/userStore';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 
 export default function OnboardingScreen() {
   const { name: storedName, age: storedAge, hasOnboarded, _hasHydrated, setUser } = useUserStore();
@@ -32,37 +34,41 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <LinearGradient colors={['#4c669f', '#3b5998', '#192f6a']} style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Let's Get Started!</Text>
+    <AvoidingViewScreenWrapper>
+      <LinearGradient colors={['#4c669f', '#3b5998', '#192f6a']} style={styles.container}>
+        <ScrollView>
+          <View style={styles.content}>
+            <Text style={styles.title}>Let's Get Started!</Text>
 
-        {/* Dummy Profile Circle */}
-        <View style={styles.profileCircle}>
-          <Text style={styles.profileText}>Avatar</Text>
-        </View>
+            {/* Dummy Profile Circle */}
+            <View style={styles.profileCircle}>
+              <Text style={styles.profileText}>Avatar</Text>
+            </View>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Enter your name"
-          placeholderTextColor="#999"
-          value={name}
-          onChangeText={setName}
-        />
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your name"
+              placeholderTextColor="#999"
+              value={name}
+              onChangeText={setName}
+            />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Enter your age"
-          placeholderTextColor="#999"
-          keyboardType="numeric"
-          value={age}
-          onChangeText={setAge}
-        />
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your age"
+              placeholderTextColor="#999"
+              keyboardType="numeric"
+              value={age}
+              onChangeText={setAge}
+            />
 
-        <TouchableOpacity style={styles.button} onPress={handleSave}>
-          <Text style={styles.buttonText}>Save & Continue</Text>
-        </TouchableOpacity>
-      </View>
-    </LinearGradient>
+            <TouchableOpacity style={styles.button} onPress={handleSave}>
+              <Text style={styles.buttonText}>Save & Continue</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </LinearGradient>
+    </AvoidingViewScreenWrapper>
   );
 }
 

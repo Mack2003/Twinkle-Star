@@ -1,107 +1,313 @@
 import AnimatedSprite from '@/components/AnimatedSprite';
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
+import PageLoader from '@/components/PageLoader';
+import {
+  BOOK_KNOW_YOUR_ALPHABET,
+  SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE,
+} from '@/constants/images';
 import { StaticColors } from '@/constants/theme';
-import { triggerVibration } from '@/utils/vibrationControl';
+import { alphabetLessons } from '@/data/alphabets';
+import { blueBearCharacter } from '@/data/characters/blueBear';
+import { useAnimatedSprite } from '@/hooks/useAnimatedSprite';
+import { speakText, stopSpeaking } from '@/utils/speech';
+import { listenForSpeech, stopListening } from '@/utils/speechRecognition';
+import { playSoundEffect } from '@/utils/audioControl';
+import { triggerInteraction } from '@/utils/vibrationControl';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  BounceIn,
+} from 'react-native-reanimated';
 
 export default function LearnAbcdScreen() {
+  const { spriteState, play } = useAnimatedSprite('idle');
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isListening, setIsListening] = useState(false);
+  const [hasAssetsLoaded, setHasAssetsLoaded] = useState(false);
+  const isMounted = useRef(true);
+
+  const currentLesson = alphabetLessons[currentIndex % alphabetLessons.length];
+  const isFinished = currentIndex >= alphabetLessons.length;
+
+  useEffect(() => {
+    if (isFinished) {
+      playSoundEffect('win');
+      stopSpeaking();
+      stopListening();
+    }
+  }, [isFinished]);
+
+  // Shared value for the shrinking animation
+  const letterScale = useSharedValue(1);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+      stopSpeaking();
+      stopListening();
+    };
+  }, []);
+
+  // When the letter changes, start the TTS intro (only if assets are loaded)
+  useEffect(() => {
+    if (!hasAssetsLoaded) return; // Wait for the loading screen to finish!
+
+    // Make sure letter is fully visible with a bounce
+    letterScale.value = withSpring(1);
+
+    // Play the bear's talking animation (optional, but nice)
+    play('markingLatterOnBoard', { loop: false }).playAfter('idle', { loop: true });
+
+    // Speak the intro
+    speakText(currentLesson.openingSpeech, {
+      onDone: () => {
+        if (isMounted.current) {
+          handleStartListening();
+        }
+      },
+    });
+  }, [currentIndex, hasAssetsLoaded]);
+
+  const handleStartListening = async () => {
+    setIsListening(true);
+    triggerInteraction('info'); // Little buzz to let them know it's listening
+
+    try {
+      const result = await listenForSpeech({
+        expectedWords: currentLesson.expectedAudioKeywords,
+        expectedLetter: currentLesson.letter,
+        cooldownMs: 3000,
+      });
+      const spokenText = result.toLowerCase();
+      const targetLetter = currentLesson.letter.toLowerCase();
+
+      const isCorrect =
+        currentLesson.expectedAudioKeywords.some((keyword) =>
+          spokenText.includes(keyword.toLowerCase()),
+        ) || spokenText.split(/\s+/).some((word) => word.startsWith(targetLetter));
+
+      if (isCorrect) {
+        handleSuccess();
+      } else {
+        handleFailure();
+      }
+    } catch (e) {
+      console.warn('Speech recognition failed or timed out', e);
+      handleFailure();
+    } finally {
+      setIsListening(false);
+    }
+  };
+
+  const handleFailure = () => {
+    speakText(currentLesson.wrongSpeech);
+  };
+
+  const handleSuccess = () => {
+    // Speak praise
+    speakText(currentLesson.rightSpeech);
+    triggerInteraction('win');
+
+    // Animate shrink away
+    letterScale.value = withTiming(0, { duration: 600 }, (finished) => {
+      if (finished) {
+        runOnJS(advanceLetter)();
+      }
+    });
+  };
+
+  const advanceLetter = useCallback(() => {
+    stopSpeaking();
+    setCurrentIndex((prev) => prev + 1);
+  }, []);
+
+  const animatedLetterStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: letterScale.value }],
+    };
+  });
+
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Button3D
-          backgroundColor="#00D8FF"
-          shadowColor="#00B5D6"
-          depth={4}
-          borderRadius={20}
-          onPress={triggerVibration(() => router.back(), 'click')}
-          containerStyle={styles.backButtonContainer}
-          innerStyle={styles.backButtonInner}
-        >
-          <Ionicons name="arrow-back" size={24} color="#000" />
-        </Button3D>
-        <Text style={styles.headerTitle}>Play Alphabets</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Top Section (Relative Container for Video Overlay) */}
-        <View style={styles.topSection}>
-          {/* Chalkboard Section */}
-          <View style={styles.chalkboardContainer}>
-            <View style={styles.chalkboardGrid}>
-              <Text style={styles.chalkboardLetterBig}>A</Text>
-              <Text style={styles.chalkboardLetterSmall}>a</Text>
+    <PageLoader
+      assets={[SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE]}
+      overlayImage={BOOK_KNOW_YOUR_ALPHABET}
+      overlayText="Preparing the Chalkboard..."
+      onLoadComplete={() => setTimeout(() => setHasAssetsLoaded(true), 2000)}
+    >
+      <AvoidingViewScreenWrapper backgroundColor="#F7F7F7">
+        {isFinished ? (
+          <View
+            style={[
+              styles.container,
+              { justifyContent: 'center', alignItems: 'center', padding: 20 },
+            ]}
+          >
+            <Animated.View entering={BounceIn.duration(1000)} style={{ alignItems: 'center' }}>
+              <Image
+                source={BOOK_KNOW_YOUR_ALPHABET}
+                style={{ width: 280, height: 280, marginBottom: 30 }}
+                contentFit="contain"
+              />
+              <Text
+                style={{
+                  fontFamily: 'LilitaOne',
+                  fontSize: 44,
+                  color: '#B58600',
+                  marginBottom: 10,
+                  textAlign: 'center',
+                }}
+              >
+                You Did It!
+              </Text>
+              <Text
+                style={{
+                  fontSize: 18,
+                  color: '#555',
+                  marginBottom: 40,
+                  textAlign: 'center',
+                  fontWeight: '500',
+                }}
+              >
+                You finished the entire alphabet!
+              </Text>
+              <Button3D
+                backgroundColor="#00D8FF"
+                shadowColor="#00B5D6"
+                depth={6}
+                borderRadius={30}
+                onPress={() => {
+                  triggerInteraction('click');
+                  router.back();
+                }}
+                containerStyle={{ width: 200, height: 60 }}
+                innerStyle={{ justifyContent: 'center', alignItems: 'center' }}
+              >
+                <Text style={styles.btnText}>Go Back</Text>
+              </Button3D>
+            </Animated.View>
+          </View>
+        ) : (
+          <>
+            {/* Header */}
+            <View style={styles.header}>
+              <Button3D
+                backgroundColor="#00D8FF"
+                shadowColor="#00B5D6"
+                depth={4}
+                borderRadius={20}
+                onPress={triggerInteraction(() => router.back(), 'click')}
+                containerStyle={styles.backButtonContainer}
+                innerStyle={styles.backButtonInner}
+              >
+                <Ionicons name="arrow-back" size={24} color="#000" />
+              </Button3D>
+              <Text style={styles.headerTitle}>Play Alphabets</Text>
             </View>
-          </View>
 
-          {/* Video Character Section (Absolute Overlay) */}
-          <View style={styles.videoCharacterWrapper} pointerEvents="none">
-            <AnimatedSprite
-              source={require('@assets/sprites/blue-bear-know-you-latter-spritesheet.png')} // Manually update this URL with your sprite sheet!
-              columns={4}
-              rows={18}
-              totalFrames={71} // Skips the empty 72nd frame!
-              fps={15}
-              width={180} // Matches the height of the blackboard
-              height={180}
-            />
-          </View>
-        </View>
-
-        {/* Main Interactive Card */}
-        <View style={styles.mainCard}>
-          <Text style={styles.goldenLetter}>A</Text>
-          <Text style={styles.subtitleText}>Apple starts with A!</Text>
-
-          <View style={styles.speakButtonContainer}>
-            <Button3D
-              backgroundColor="#0C7785"
-              shadowColor="#084E57"
-              depth={6}
-              borderRadius={40}
-              onPress={triggerVibration(() => console.log('Speak pressed'), 'click')}
-              containerStyle={styles.speakCircleContainer}
-              innerStyle={styles.speakCircleInner}
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
             >
-              <Ionicons name="mic" size={40} color="#FFF" />
-            </Button3D>
-            <Text style={styles.speakText}>Speak Now</Text>
-          </View>
-        </View>
+              {/* Top Section */}
+              <View style={styles.topSection}>
+                {/* Chalkboard Section */}
+                <View style={styles.chalkboardContainer}>
+                  <View style={styles.chalkboardGrid}>
+                    <Animated.Text style={[styles.chalkboardLetterBig, animatedLetterStyle]}>
+                      {currentLesson.letter.toUpperCase()}
+                    </Animated.Text>
+                    <Animated.Text style={[styles.chalkboardLetterSmall, animatedLetterStyle]}>
+                      {currentLesson.letter.toLowerCase()}
+                    </Animated.Text>
+                  </View>
+                </View>
 
-        {/* Action Buttons Row */}
-        <View style={styles.actionRow}>
-          <Button3D
-            backgroundColor="#00E5FF"
-            shadowColor="#0097A7"
-            depth={6}
-            borderRadius={30}
-            onPress={triggerVibration(() => console.log('Hear Letter'), 'info')}
-            containerStyle={styles.actionBtnContainerRightMargin}
-            innerStyle={styles.actionBtnInner}
-          >
-            <Ionicons name="volume-high" size={24} color="#000" style={styles.btnIcon} />
-            <Text style={styles.btnText}>Hear Letter</Text>
-          </Button3D>
+                {/* Video Character Section */}
+                <View style={styles.videoCharacterWrapper} pointerEvents="none">
+                  <AnimatedSprite character={blueBearCharacter} {...spriteState} />
+                </View>
+              </View>
 
-          <Button3D
-            backgroundColor="#FFD700"
-            shadowColor="#B39700"
-            depth={6}
-            borderRadius={30}
-            onPress={triggerVibration(() => console.log('Trace Me'), 'click')}
-            containerStyle={styles.actionBtnContainerLeftMargin}
-            innerStyle={styles.actionBtnInner}
-          >
-            <Ionicons name="pencil" size={24} color="#000" style={styles.btnIcon} />
-            <Text style={styles.btnText}>Trace Me</Text>
-          </Button3D>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+              {/* Main Interactive Card */}
+              <View style={styles.mainCard}>
+                <Animated.Text style={[styles.goldenLetter, animatedLetterStyle]}>
+                  {currentLesson.letter.toUpperCase()}
+                </Animated.Text>
+                <View style={styles.speakButtonContainer}>
+                  <Button3D
+                    backgroundColor={isListening ? '#FF3B30' : '#0C7785'} // Red if listening
+                    shadowColor={isListening ? '#C62828' : '#084E57'}
+                    depth={6}
+                    borderRadius={40}
+                    onPress={() => {
+                      triggerInteraction('click');
+                      stopSpeaking();
+                      handleStartListening(); // Manual override
+                    }}
+                    containerStyle={styles.speakCircleContainer}
+                    innerStyle={styles.speakCircleInner}
+                  >
+                    <Ionicons name="mic" size={40} color="#FFF" />
+                  </Button3D>
+                  <Text style={styles.speakText}>{isListening ? 'Listening...' : 'Speak Now'}</Text>
+                </View>
+              </View>
+
+              {/* Action Buttons Row */}
+              <View style={styles.actionRow}>
+                <Button3D
+                  backgroundColor="#00E5FF"
+                  shadowColor="#0097A7"
+                  depth={6}
+                  borderRadius={30}
+                  onPress={() => {
+                    triggerInteraction('click');
+                    speakText(currentLesson.hintSpeech);
+                  }}
+                  containerStyle={styles.actionBtnContainerRightMargin}
+                  innerStyle={styles.actionBtnInner}
+                >
+                  <Ionicons name="volume-high" size={24} color="#000" style={styles.btnIcon} />
+                  <Text style={styles.btnText}>Hear Letter</Text>
+                </Button3D>
+
+                <Button3D
+                  backgroundColor="#FFD700"
+                  shadowColor="#B39700"
+                  depth={6}
+                  borderRadius={30}
+                  onPress={() => {
+                    triggerInteraction('click');
+                    // Trigger the animation manually as requested
+                    letterScale.value = withTiming(0, { duration: 600 }, (finished) => {
+                      if (finished) {
+                        runOnJS(advanceLetter)();
+                      }
+                    });
+                  }}
+                  containerStyle={styles.actionBtnContainerLeftMargin}
+                  innerStyle={styles.actionBtnInner}
+                >
+                  <Ionicons name="arrow-forward" size={24} color="#000" style={styles.btnIcon} />
+                  <Text style={styles.btnText}>Next Letter</Text>
+                </Button3D>
+              </View>
+            </ScrollView>
+          </>
+        )}
+      </AvoidingViewScreenWrapper>
+    </PageLoader>
   );
 }
 
@@ -143,8 +349,8 @@ const styles = StyleSheet.create({
   videoCharacterWrapper: {
     position: 'absolute',
     left: -20, // Touches the absolute left edge of the screen (negating 20px padding)
-    top: 0, // Touches the top of the blackboard
-    bottom: -10, // Reaches through the 20px marginBottom to touch the main card
+    top: 60, // Touches the top of the blackboard
+    bottom: 0, // Reaches through the 20px marginBottom to touch the main card
     width: 150, // Width for the character
     zIndex: 10,
   },
@@ -209,8 +415,8 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   goldenLetter: {
+    fontFamily: 'LilitaOne',
     fontSize: 120,
-    fontWeight: 'bold',
     color: '#B58600', // Golden/Brown
     textShadowColor: 'rgba(181, 134, 0, 0.3)',
     textShadowOffset: { width: 0, height: 4 },
