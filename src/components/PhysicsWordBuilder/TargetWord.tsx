@@ -1,28 +1,54 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSequence,
   withSpring,
+  withTiming,
+  SharedValue,
 } from 'react-native-reanimated';
 import { COLORS } from './game-constants';
+import DraggableLetter from './DraggableLetter';
 
 interface TargetWordProps {
   word: string;
-  placedLetters: Record<number, string>;
+  placedLetters: Record<number, { id: string; letter: string }>;
   currentIndex: number;
+  isError?: boolean;
+  isHoveringTraySV: SharedValue<boolean>;
+  trayYThreshold: number;
+  onLetterDrop: (
+    id: string,
+    letter: string,
+    x: number,
+    y: number,
+    sourceIndex: number | null,
+  ) => void;
 }
 
-export default function TargetWord({ word, placedLetters, currentIndex }: TargetWordProps) {
+export default function TargetWord({
+  word,
+  placedLetters,
+  currentIndex,
+  isError = false,
+  isHoveringTraySV,
+  trayYThreshold,
+  onLetterDrop,
+}: TargetWordProps) {
   return (
     <View style={styles.container}>
-      {word.split('').map((letter, index) => (
+      {word.split('').map((_letter, index) => (
         <Slot
           key={index}
           isLocked={!!placedLetters[index]}
           isCurrent={index === currentIndex}
-          letter={placedLetters[index] || ''}
+          isError={isError}
+          item={placedLetters[index]}
+          sourceIndex={index}
+          isHoveringTraySV={isHoveringTraySV}
+          trayYThreshold={trayYThreshold}
+          onDrop={onLetterDrop}
         />
       ))}
     </View>
@@ -32,13 +58,37 @@ export default function TargetWord({ word, placedLetters, currentIndex }: Target
 function Slot({
   isLocked,
   isCurrent,
-  letter,
+  isError,
+  item,
+  sourceIndex,
+  isHoveringTraySV,
+  trayYThreshold,
+  onDrop,
 }: {
   isLocked: boolean;
   isCurrent: boolean;
-  letter: string;
+  isError: boolean;
+  item?: { id: string; letter: string };
+  sourceIndex: number;
+  isHoveringTraySV: SharedValue<boolean>;
+  trayYThreshold: number;
+  onDrop: (id: string, letter: string, x: number, y: number, sourceIndex: number | null) => void;
 }) {
   const scale = useSharedValue(1);
+  const translateX = useSharedValue(0);
+
+  useEffect(() => {
+    if (isError) {
+      // Shake animation
+      translateX.value = withSequence(
+        withTiming(-5, { duration: 50 }),
+        withTiming(5, { duration: 50 }),
+        withTiming(-5, { duration: 50 }),
+        withTiming(5, { duration: 50 }),
+        withTiming(0, { duration: 50 }),
+      );
+    }
+  }, [isError]);
 
   useEffect(() => {
     if (isLocked) {
@@ -48,7 +98,7 @@ function Slot({
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
-      transform: [{ scale: scale.value }],
+      transform: [{ scale: scale.value }, { translateX: translateX.value }],
     };
   });
 
@@ -58,12 +108,19 @@ function Slot({
         styles.slot,
         isLocked && styles.slotLocked,
         isCurrent && !isLocked && styles.slotCurrent,
+        isError && styles.slotError,
         animatedStyle,
       ]}
     >
-      <Text style={[styles.letterText, isLocked ? styles.textLocked : styles.textEmpty]}>
-        {letter}
-      </Text>
+      {item ? (
+        <DraggableLetter
+          item={item}
+          sourceIndex={sourceIndex}
+          isHoveringTraySV={isHoveringTraySV}
+          trayYThreshold={trayYThreshold}
+          onDrop={onDrop}
+        />
+      ) : null}
     </Animated.View>
   );
 }
@@ -100,17 +157,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.SLOT_LOCKED,
     borderColor: '#B39700',
   },
-  letterText: {
-    fontSize: 32,
-    fontFamily: 'LilitaOne',
-  },
-  textEmpty: {
-    color: 'transparent',
-  },
-  textLocked: {
-    color: '#FFF',
-    textShadowColor: 'rgba(0,0,0,0.3)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 3,
+  slotError: {
+    backgroundColor: '#FF5252',
+    borderColor: '#D32F2F',
   },
 });

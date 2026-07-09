@@ -1,19 +1,39 @@
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
+import Button3D from '@/components/Button3D';
 import { playSoundEffect } from '@/utils/audioControl';
+import { speakText, stopSpeaking } from '@/utils/speech';
+import { triggerVibration } from '@/utils/vibrationControl';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Dimensions, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import HUD from '../../components/PhysicsWordBuilder/HUD';
+import { useSharedValue } from 'react-native-reanimated';
 import LetterTray from '../../components/PhysicsWordBuilder/LetterTray';
-import PhysicsWorld from '../../components/PhysicsWordBuilder/PhysicsWorld';
 import TargetWord from '../../components/PhysicsWordBuilder/TargetWord';
-import { usePhysicsWorld } from '../../components/PhysicsWordBuilder/usePhysicsWorld';
+import TimerDisplay from '@/components/GameUI/TimerDisplay';
+import GameModal from '@/components/GameUI/GameModal';
 
-// Temporary Game Data
+type GameState = 'playing' | 'paused' | 'level_complete' | 'level_failed';
+
+// Game Data
 const LEVELS = [
-  { word: 'CAT', letters: ['C', 'A', 'T', 'G', 'O', 'D'] },
-  { word: 'DOG', letters: ['D', 'O', 'G', 'B', 'A', 'T'] },
+  {
+    word: 'CAT',
+    letters: ['C', 'A', 'T', 'G', 'O', 'D'],
+    startSpeech: 'Let us build the word CAT. Drag the letters to the boxes.',
+    wrongSpeech: 'That is not right. Let us try again.',
+    successSpeech: 'Awesome! You spelled CAT!',
+    difficulty: { timeLimitMs: 60000 },
+  },
+  {
+    word: 'DOG',
+    letters: ['D', 'O', 'G', 'B', 'A', 'T'],
+    startSpeech: 'Now let us build DOG.',
+    wrongSpeech: 'Oops, try again!',
+    successSpeech: 'Great job, you spelled DOG!',
+    difficulty: { timeLimitMs: 60000 },
+  },
 ];
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -22,21 +42,68 @@ export default function PhysicsWordBuilderScreen() {
   const [levelIndex, setLevelIndex] = useState(0);
   const currentLevel = LEVELS[levelIndex];
 
-  const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(3);
-  const [timeLeft, setTimeLeft] = useState(60);
-  const maxTime = 60;
-
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [placedLetters, setPlacedLetters] = useState<Record<number, string>>({});
+  const [placedLetters, setPlacedLetters] = useState<
+    Record<number, { id: string; letter: string }>
+  >({});
   const [availableLetters, setAvailableLetters] = useState<{ id: string; letter: string }[]>([]);
+  const [isError, setIsError] = useState(false);
+  const [isCheckingWord, setIsCheckingWord] = useState(false);
 
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  // Timer state
+  const [timeLeftMs, setTimeLeftMs] = useState<number | null>(null);
 
-  const { engine, bodies, addLetterBody, removeBody, lockBodyToSlot } = usePhysicsWorld(
-    dimensions.width,
-    dimensions.height,
-  );
+  // Use isPaused shared value so Worklets can react
+  const isPausedSV = useSharedValue(false);
+  const [gameState, setGameState] = useState<GameState>('playing');
+
+  // Setup level defaults when level changes
+  useEffect(() => {
+    setTimeLeftMs(currentLevel.difficulty.timeLimitMs);
+  }, [levelIndex]);
+
+  // Update shared value when react state changes
+  useEffect(() => {
+    isPausedSV.value = gameState !== 'playing';
+  }, [gameState]);
+
+  const isHoveringTraySV = useSharedValue(false);
+  const TRAY_Y_THRESHOLD = Dimensions.get('window').height - 300;
+
+  // BackHandler integration
+  useEffect(() => {
+    const onBackPress = () => {
+      if (gameState === 'playing') {
+        setGameState('paused');
+        stopSpeaking();
+        return true; // Prevent default back
+      } else {
+        return true;
+      }
+    };
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => backHandler.remove();
+  }, [gameState]);
+
+  // Timer Logic
+  useEffect(() => {
+    if (gameState !== 'playing' || timeLeftMs === null || isCheckingWord) return;
+
+    const timerInterval = setInterval(() => {
+      setTimeLeftMs((prev) => {
+        if (prev === null) return null;
+        const next = prev - 1000;
+        if (next <= 0) {
+          clearInterval(timerInterval);
+          setGameState('level_failed');
+          triggerVibration('error');
+          return 0;
+        }
+        return next;
+      });
+    }, 1000);
+
+    return () => clearInterval(timerInterval);
+  }, [gameState, timeLeftMs, isCheckingWord]);
 
   useEffect(() => {
     // Initialize available letters
@@ -46,56 +113,17 @@ export default function PhysicsWordBuilderScreen() {
         letter: char,
       })),
     );
-    setCurrentIndex(0);
     setPlacedLetters({});
+    setIsError(false);
+    setIsCheckingWord(false);
+
+    stopSpeaking();
+    speakText(currentLevel.startSpeech);
+
+    return () => {
+      stopSpeaking();
+    };
   }, [levelIndex]);
-
-  useEffect(() => {
-    // Timer Logic
-    const timerId = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerId);
-          handleGameOver();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timerId);
-  }, [levelIndex]);
-
-  const handleGameOver = () => {
-    playSoundEffect('wrong');
-    Alert.alert('Time is up!', 'Try again?', [
-      {
-        text: 'Retry',
-        onPress: () => {
-          setTimeLeft(maxTime);
-          setLives(3);
-          setScore(0);
-        },
-      },
-      { text: 'Exit', onPress: () => router.back() },
-    ]);
-  };
-
-  const handleLevelComplete = () => {
-    playSoundEffect('win');
-    Alert.alert('Awesome!', 'You spelled the word correctly!', [
-      {
-        text: 'Next Level',
-        onPress: () => {
-          if (levelIndex + 1 < LEVELS.length) {
-            setLevelIndex(levelIndex + 1);
-          } else {
-            Alert.alert('You Won!', 'You completed all levels!');
-            router.back();
-          }
-        },
-      },
-    ]);
-  };
 
   const calculateSlotPosition = (index: number) => {
     const slotSize = 60;
@@ -104,87 +132,244 @@ export default function PhysicsWordBuilderScreen() {
     const totalWidth = wordLength * slotSize + (wordLength - 1) * gap;
     const startX = (SCREEN_WIDTH - totalWidth) / 2;
 
-    // We assume TargetWord container has a margin top of roughly 20 from HUD
-    // HUD is roughly 80-100 tall. So TargetWord Y is ~100.
     const slotY = 130;
-    const slotX = startX + index * (slotSize + gap) + slotSize / 2; // Center of slot
+    const slotX = startX + index * (slotSize + gap) + slotSize / 2;
 
     return { x: slotX, y: slotY };
   };
 
   const handleLetterDrop = useCallback(
-    (id: string, letter: string, dropX: number, dropY: number) => {
-      // 1. Remove it from the UI tray
-      setAvailableLetters((prev) => prev.filter((l) => l.id !== id));
+    (id: string, letter: string, dropX: number, dropY: number, sourceIndex: number | null) => {
+      if (gameState !== 'playing') return;
 
-      // 2. Add it to the physics world exactly where it was dropped
-      addLetterBody(id, letter, dropX, dropY);
+      setIsError(false); // Reset error state on new drop
 
-      // 3. Immediately check if it was dropped over the correct slot
-      const requiredLetter = currentLevel.word[currentIndex];
-      if (letter === requiredLetter) {
-        const { x: slotX, y: slotY } = calculateSlotPosition(currentIndex);
+      // Check if dropped back to the tray
+      if (sourceIndex !== null && dropY > TRAY_Y_THRESHOLD) {
+        playSoundEffect('click');
+        const newPlaced = { ...placedLetters };
+        delete newPlaced[sourceIndex];
+        setPlacedLetters(newPlaced);
+        setAvailableLetters((prev) => [...prev, { id, letter }]);
+        return;
+      }
 
-        // Calculate distance
-        const dist = Math.sqrt(Math.pow(dropX - slotX, 2) + Math.pow(dropY - slotY, 2));
+      let closestSlot = -1;
+      let minDistance = 100; // Snap radius
 
-        if (dist < 80) {
-          // Tolerance radius
-          playSoundEffect('click'); // Correct placement sound
-          setScore((prev) => prev + 100);
-          lockBodyToSlot(id, slotX, slotY);
+      for (let i = 0; i < currentLevel.word.length; i++) {
+        const slotPos = calculateSlotPosition(i);
+        const dist = Math.sqrt(Math.pow(dropX - slotPos.x, 2) + Math.pow(dropY - slotPos.y, 2));
 
-          setPlacedLetters((prev) => ({ ...prev, [currentIndex]: letter }));
-
-          const nextIndex = currentIndex + 1;
-          setCurrentIndex(nextIndex);
-
-          if (nextIndex >= currentLevel.word.length) {
-            setTimeout(handleLevelComplete, 500);
-          }
-        } else {
-          // Correct letter, but dropped in the wrong place! Let it fall.
+        if (dist < minDistance) {
+          minDistance = dist;
+          closestSlot = i;
         }
-      } else {
-        // Wrong letter dropped! Let it bounce and fall to the ground.
-        // Optional penalty:
-        // setScore(prev => Math.max(0, prev - 10));
+      }
+
+      if (closestSlot !== -1 && closestSlot !== sourceIndex) {
+        playSoundEffect('click');
+
+        const newPlaced = { ...placedLetters };
+        let newAvailable = [...availableLetters];
+
+        if (sourceIndex === null) {
+          // Came from tray
+          newAvailable = newAvailable.filter((l) => l.id !== id);
+
+          if (newPlaced[closestSlot]) {
+            // Swap with the one already in the slot -> send it to tray
+            newAvailable.push(newPlaced[closestSlot]);
+          }
+          newPlaced[closestSlot] = { id, letter };
+        } else {
+          // Came from another slot
+          if (newPlaced[closestSlot]) {
+            // Swap the two slots!
+            newPlaced[sourceIndex] = newPlaced[closestSlot];
+            newPlaced[closestSlot] = { id, letter };
+          } else {
+            // Just move
+            delete newPlaced[sourceIndex];
+            newPlaced[closestSlot] = { id, letter };
+          }
+        }
+
+        setAvailableLetters(newAvailable);
+        setPlacedLetters(newPlaced);
+
+        // Check if all slots are full
+        if (Object.keys(newPlaced).length === currentLevel.word.length) {
+          setIsCheckingWord(true); // Stop the timer immediately!
+
+          // Check if correct
+          let isCorrect = true;
+          for (let i = 0; i < currentLevel.word.length; i++) {
+            if (newPlaced[i].letter !== currentLevel.word[i]) {
+              isCorrect = false;
+              break;
+            }
+          }
+
+          if (isCorrect) {
+            setTimeout(() => {
+              playSoundEffect('win');
+              stopSpeaking();
+              speakText(currentLevel.successSpeech).then(() => {
+                setGameState('level_complete');
+              });
+            }, 500);
+          } else {
+            // All full but WRONG!
+            triggerVibration('error');
+            setIsError(true);
+            playSoundEffect('wrong');
+
+            stopSpeaking();
+            speakText(currentLevel.wrongSpeech);
+
+            // Return letters to tray
+            setTimeout(() => {
+              const lettersToReturn = Object.values(newPlaced);
+              setAvailableLetters((prev) => [...prev, ...lettersToReturn]);
+              setPlacedLetters({});
+              setIsError(false);
+              setIsCheckingWord(false); // Resume timer
+            }, 1500); // 1.5 seconds later
+          }
+        }
       }
     },
-    [currentIndex, currentLevel.word, addLetterBody, lockBodyToSlot],
+    [currentLevel.word, placedLetters, availableLetters, gameState],
   );
+
+  const handleRestartLevel = () => {
+    setGameState('playing');
+    setPlacedLetters({});
+    setIsError(false);
+    setIsCheckingWord(false);
+    setAvailableLetters(
+      currentLevel.letters.map((char, index) => ({
+        id: `block-${index}-${char}`,
+        letter: char,
+      })),
+    );
+    setTimeLeftMs(currentLevel.difficulty.timeLimitMs);
+    stopSpeaking();
+    speakText(currentLevel.startSpeech);
+  };
+
+  const handlePreviousLevel = () => {
+    if (levelIndex > 0) {
+      setLevelIndex((prev) => prev - 1);
+      setGameState('playing');
+      setIsCheckingWord(false);
+    }
+  };
+
+  const handleNextLevel = () => {
+    if (levelIndex + 1 < LEVELS.length) {
+      setLevelIndex((prev) => prev + 1);
+      setGameState('playing');
+      setIsCheckingWord(false);
+    }
+  };
+
+  const handleHearWord = () => {
+    if (gameState !== 'playing') return;
+    stopSpeaking();
+    speakText(currentLevel.word);
+  };
+
+  // TargetWord now expects the full object, not just strings
+  const simplePlacedLetters = placedLetters;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AvoidingViewScreenWrapper backgroundColor="#87CEEB">
-        <View
-          style={styles.gameArea}
-          onLayout={(e) => {
-            const { width, height } = e.nativeEvent.layout;
-            setDimensions({ width, height });
-          }}
-        >
-          <HUD
-            score={score}
-            lives={lives}
-            timeLeft={timeLeft}
-            maxTime={maxTime}
-            onPause={() => router.back()}
+        <View style={styles.gameArea}>
+          <Pressable
+            style={styles.backButton}
+            onPress={() => {
+              stopSpeaking();
+              router.back();
+            }}
+          >
+            <Ionicons name="arrow-back" size={28} color="#FFF" />
+          </Pressable>
+
+          <View style={styles.topRightControls}>
+            <Pressable
+              style={styles.pauseButton}
+              onPress={() => {
+                stopSpeaking();
+                setGameState('paused');
+              }}
+            >
+              <Ionicons name="pause" size={28} color="#FFF" />
+            </Pressable>
+
+            {/* Timer UI */}
+            {timeLeftMs !== null && (
+              <TimerDisplay timeLeftMs={timeLeftMs} isPausedSV={isPausedSV} />
+            )}
+          </View>
+
+          <View style={{ marginTop: 100 }}>
+            <TargetWord
+              word={currentLevel.word}
+              placedLetters={simplePlacedLetters}
+              currentIndex={-1}
+              isError={isError}
+              isHoveringTraySV={isHoveringTraySV}
+              trayYThreshold={TRAY_Y_THRESHOLD}
+              onLetterDrop={handleLetterDrop}
+            />
+          </View>
+
+          <View style={styles.speakerButtonContainer}>
+            <Button3D
+              onPress={handleHearWord}
+              backgroundColor="#4CAF50"
+              shadowColor="#2E7D32"
+              depth={6}
+              borderRadius={25}
+              containerStyle={styles.speakerButtonWrapper}
+            >
+              <View style={styles.speakerInner}>
+                <Ionicons name="volume-high" size={24} color="#FFF" />
+                <Text style={styles.speakerText}>Hear the Word</Text>
+              </View>
+            </Button3D>
+          </View>
+
+          <LetterTray
+            availableLetters={availableLetters}
+            isHoveringTraySV={isHoveringTraySV}
+            onLetterDrop={handleLetterDrop}
           />
 
-          <TargetWord
-            word={currentLevel.word}
-            placedLetters={placedLetters}
-            currentIndex={currentIndex}
-          />
-
-          <LetterTray availableLetters={availableLetters} onLetterDrop={handleLetterDrop} />
-
-          <PhysicsWorld
-            width={dimensions.width}
-            height={dimensions.height}
-            bodies={bodies}
-            engine={engine}
+          <GameModal
+            visible={gameState !== 'playing'}
+            gameState={gameState}
+            hasNextLevel={levelIndex + 1 < LEVELS.length}
+            hasPreviousLevel={levelIndex > 0}
+            onClose={() => {
+              stopSpeaking();
+              if (gameState === 'level_complete' || gameState === 'level_failed') {
+                router.back();
+              } else {
+                setGameState('playing');
+              }
+            }}
+            onResume={() => setGameState('playing')}
+            onRestart={handleRestartLevel}
+            onNextLevel={handleNextLevel}
+            onPreviousLevel={handlePreviousLevel}
+            onQuit={() => {
+              stopSpeaking();
+              router.back();
+            }}
           />
         </View>
       </AvoidingViewScreenWrapper>
@@ -196,5 +381,52 @@ const styles = StyleSheet.create({
   gameArea: {
     flex: 1,
     position: 'relative',
+  },
+  speakerButtonContainer: {
+    alignItems: 'center',
+    marginTop: 30,
+  },
+  speakerButtonWrapper: {
+    width: 220,
+    height: 50,
+  },
+  speakerInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  speakerText: {
+    color: '#FFF',
+    fontFamily: 'LilitaOne',
+    fontSize: 20,
+  },
+  // Reused styles
+  backButton: {
+    position: 'absolute',
+    top: 0,
+    left: 20,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 100,
+  },
+  topRightControls: {
+    position: 'absolute',
+    top: 0,
+    right: 20,
+    alignItems: 'flex-end',
+    zIndex: 100,
+  },
+  pauseButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

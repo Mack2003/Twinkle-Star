@@ -49,7 +49,7 @@ export default function GamesMenuScreen() {
         <GameCard
           title="Alphabet Bubble Pop"
           imageSource={PENCIL_DRAW_YOUR_ALPHABET} // Placeholder
-          onPress={() => {}}
+          onPress={() => router.push('/games/pop-baloon-to-make-word')}
         />
       </ScrollView>
     </AvoidingViewScreenWrapper>

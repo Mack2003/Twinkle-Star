@@ -9,6 +9,9 @@ export const TURTLE_KNOW_YOUR_ALPHABET_WITH_OBJECT = require('@/assets/images/tu
 export const ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET = require('@/assets/images/robot-play-games-and-learn-alphabet.png');
 export const STAR_SIGN_POEM_AND_LEARN = require('@/assets/images/star-sign-poem-and-learn.png');
 export const PENCIL_DRAW_YOUR_ALPHABET = require('@/assets/images/pencile-draw-your-alphabet.png');
+export const COCO_FLOATING_LAND_IMAGE = require('@/assets/images/coco-floating-land-image.png');
+export const FLOATING_LAKE_PLATFORM_IMAGE = require('@/assets/images/floating-lake-platform-image.png');
 
 // Sprites Images
 export const SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE = require('@/assets/sprites/blue-taddy-bear-animation-sprite.png');
+export const SPRITE_YELLOWISH_BALLOON_SPRITESHEET = require('@/assets/sprites/spritesheet-balloon-floating-yellowis.png');
