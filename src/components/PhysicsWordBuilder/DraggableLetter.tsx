@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
+
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
@@ -8,6 +9,7 @@ import Animated, {
   withSpring,
   SharedValue,
 } from 'react-native-reanimated';
+
 import { COLORS } from './game-constants';
 
 interface DraggableLetterProps {

@@ -1,3 +1,6 @@
+import { useEffect, useRef } from 'react';
+import { View, ViewStyle } from 'react-native';
+
 import {
   Canvas,
   Group,
@@ -6,8 +9,6 @@ import {
   useImage,
   SkImage,
 } from '@shopify/react-native-skia';
-import { useEffect, useRef } from 'react';
-import { View, ViewStyle } from 'react-native';
 import {
   Easing,
   cancelAnimation,

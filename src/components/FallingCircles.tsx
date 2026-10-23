@@ -1,7 +1,7 @@
-import { speakText } from '@/utils/speech';
-import { Circle, Group, Text, useFont } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useState } from 'react';
 import { Dimensions } from 'react-native';
+
+import { Circle, Group, Text, useFont } from '@shopify/react-native-skia';
 import {
   Easing,
   runOnJS,
@@ -11,6 +11,8 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+
+import { speakText } from '@/utils/speech';
 
 const { width, height } = Dimensions.get('window');
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

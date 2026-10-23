@@ -1,11 +1,11 @@
-import { useUserStore } from '@/store/userStore';
-import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
+import { useUserStore } from '@/store/userStore';
 import { useTranslation } from '@/utils/i18n';
 
 export default function OnboardingScreen() {

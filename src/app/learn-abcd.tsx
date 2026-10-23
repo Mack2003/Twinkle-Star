@@ -1,3 +1,18 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  BounceIn,
+} from 'react-native-reanimated';
+
 import AnimatedSprite from '@/components/AnimatedSprite';
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
@@ -8,27 +23,14 @@ import {
 } from '@/constants/images';
 import { StaticColors } from '@/constants/theme';
 import { alphabetLessons } from '@/data/alphabets';
+import { alphabetLessonsBn } from '@/data/alphabetsBn';
 import { blueBearCharacter } from '@/data/characters/blueBear';
 import { useAnimatedSprite } from '@/hooks/useAnimatedSprite';
+import { playSoundEffect } from '@/utils/audioControl';
+import { useTranslation } from '@/utils/i18n';
 import { speakText, stopSpeaking } from '@/utils/speech';
 import { listenForSpeech, stopListening } from '@/utils/speechRecognition';
-import { playSoundEffect } from '@/utils/audioControl';
 import { triggerInteraction } from '@/utils/vibrationControl';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useTranslation } from '@/utils/i18n';
-import { alphabetLessonsBn } from '@/data/alphabetsBn';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-  BounceIn,
-} from 'react-native-reanimated';
 
 export default function LearnAbcdScreen() {
   const { spriteState, play } = useAnimatedSprite('idle');

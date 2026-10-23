@@ -1,11 +1,13 @@
-import { Colors, ThemeMode } from '@/constants/theme';
-import { useUserStore } from '@/store/userStore';
-import { useSettingsStore } from '@/store/settingsStore';
-import { router } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { triggerInteraction } from '@/utils/vibrationControl';
+
+import { router } from 'expo-router';
+
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
+import { Colors, ThemeMode } from '@/constants/theme';
+import { useSettingsStore } from '@/store/settingsStore';
+import { useUserStore } from '@/store/userStore';
 import { useTranslation } from '@/utils/i18n';
+import { triggerInteraction } from '@/utils/vibrationControl';
 
 export default function SettingsScreen() {
   const { name, age, motherTongue, setOnboarded, setUser, setMotherTongue } = useUserStore();

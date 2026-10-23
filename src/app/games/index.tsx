@@ -1,13 +1,15 @@
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
 import { PENCIL_DRAW_YOUR_ALPHABET, ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET } from '@/constants/images';
 import { StaticColors } from '@/constants/theme';
-import { triggerInteraction } from '@/utils/vibrationControl';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from '@/utils/i18n';
+import { triggerInteraction } from '@/utils/vibrationControl';
 
 export default function GamesMenuScreen() {
   const { t } = useTranslation();

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -8,8 +9,9 @@ import Animated, {
   withTiming,
   SharedValue,
 } from 'react-native-reanimated';
-import { COLORS } from './game-constants';
+
 import DraggableLetter from './DraggableLetter';
+import { COLORS } from './game-constants';
 
 interface TargetWordProps {
   word: string;

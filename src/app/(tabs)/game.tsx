@@ -1,13 +1,14 @@
-import ScoreCounter from '@/components/common/scoreCounter';
-import FallingCircles from '@/components/FallingCircles';
-import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
+import { useLayoutEffect, useState } from 'react';
+
 import { Canvas, Image, useCanvasRef, useImage } from '@shopify/react-native-skia';
 import * as Haptics from 'expo-haptics';
-import { useLayoutEffect, useState } from 'react';
-import 'react-native-gesture-handler';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { runOnJS } from 'react-native-worklets';
+
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
+import ScoreCounter from '@/components/common/scoreCounter';
+import FallingCircles from '@/components/FallingCircles';
 
 export default function IndexScreen() {
   const ref = useCanvasRef();

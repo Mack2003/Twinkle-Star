@@ -1,6 +1,6 @@
-import { useUserStore } from '@/store/userStore';
-import enTranslations from '@/locales/en.json';
 import bnTranslations from '@/locales/bn.json';
+import enTranslations from '@/locales/en.json';
+import { useUserStore } from '@/store/userStore';
 
 type LanguageKey = 'en' | 'bn';
 type Translations = Record<string, string>;

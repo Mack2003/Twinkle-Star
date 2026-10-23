@@ -1,8 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+
 import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated';
-import { COLORS } from './game-constants';
+
 import DraggableLetter from './DraggableLetter';
+import { COLORS } from './game-constants';
 
 interface LetterTrayProps {
   availableLetters: { id: string; letter: string }[];

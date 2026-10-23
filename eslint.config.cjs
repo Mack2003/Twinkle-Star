@@ -1,19 +1,47 @@
-// Compatibility shim for ESLint v10: convert legacy .eslintrc.* to flat config
-// using FlatCompat when available. If FlatCompat isn't installed, export
-// an empty config to avoid breaking the CLI; developers should install
-// @eslint/eslintrc if they want full compatibility.
-try {
-  const { FlatCompat } = require('@eslint/eslintrc');
-  const compat = new FlatCompat({ baseDirectory: __dirname });
-  // Load legacy config and convert to flat config array
-  const legacy = require('./.eslintrc.js');
-  module.exports = compat.extendFlatConfig(legacy);
-} catch (err) {
-  // Graceful fallback: export the legacy config object if possible,
-  // else export an empty config so ESLint still starts.
-  try {
-    module.exports = require('./.eslintrc.js');
-  } catch (e) {
-    module.exports = {};
-  }
-}
+const expoConfig = require('eslint-config-expo/flat');
+const prettierPlugin = require('eslint-plugin-prettier');
+const prettierConfig = require('eslint-config-prettier');
+
+module.exports = [
+  ...expoConfig,
+  {
+    plugins: {
+      prettier: prettierPlugin,
+    },
+    rules: {
+      'prettier/prettier': 'error',
+      'react-hooks/refs': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/purity': 'warn',
+      'import/order': [
+        'warn',
+        {
+          groups: ['builtin', 'external', 'internal'],
+          pathGroups: [
+            {
+              pattern: 'react+(|-native)',
+              group: 'external',
+              position: 'before',
+            },
+          ],
+          pathGroupsExcludedImportTypes: ['react'],
+          'newlines-between': 'always',
+          alphabetize: {
+            order: 'asc',
+            caseInsensitive: true,
+          },
+        },
+      ],
+    },
+  },
+  {
+    files: ['jest.setup.js', '**/__tests__/**/*', '**/*.test.*', '**/*.spec.*'],
+    languageOptions: {
+      globals: {
+        ...require('globals').jest,
+      },
+    },
+  },
+  prettierConfig,
+];

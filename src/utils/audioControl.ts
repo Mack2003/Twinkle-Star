@@ -1,6 +1,7 @@
-import { useSettingsStore } from '@/store/settingsStore';
 import { createAudioPlayer, AudioPlayer } from 'expo-audio';
+
 import { SOUND_CHILDREN_YEAH_SOUND_ONWINE } from '@/constants/sound-effects';
+import { useSettingsStore } from '@/store/settingsStore';
 
 // Pre-create the audio player for tap sounds to ensure zero-latency playback
 let tapPlayer: AudioPlayer | null = null;

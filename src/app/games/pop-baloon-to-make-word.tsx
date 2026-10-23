@@ -1,21 +1,8 @@
-import AnimatedSprite from '@/components/AnimatedSprite';
-import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
-import PageLoader from '@/components/PageLoader';
-import {
-  BOOK_KNOW_YOUR_ALPHABET,
-  CARTOON_BABBYCOW_LEARN_ALPHABET,
-  FLOATING_LAKE_PLATFORM_IMAGE,
-} from '@/constants/images';
-import { balloonLevels } from '@/data/balloonGameData';
-import { balloonLevelsBn } from '@/data/balloonGameDataBn';
-import { floatingBalloonCharacterConfig } from '@/data/characters/floating-balloon';
-import { playSound, playSoundEffect } from '@/utils/audioControl';
-import { speakText, stopSpeaking } from '@/utils/speech';
-import { triggerVibration } from '@/utils/vibrationControl';
-import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Dimensions, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -27,9 +14,24 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import TimerDisplay from '@/components/GameUI/TimerDisplay';
+
+import AnimatedSprite from '@/components/AnimatedSprite';
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import GameModal from '@/components/GameUI/GameModal';
+import TimerDisplay from '@/components/GameUI/TimerDisplay';
+import PageLoader from '@/components/PageLoader';
+import {
+  BOOK_KNOW_YOUR_ALPHABET,
+  CARTOON_BABBYCOW_LEARN_ALPHABET,
+  FLOATING_LAKE_PLATFORM_IMAGE,
+} from '@/constants/images';
+import { balloonLevels } from '@/data/balloonGameData';
+import { balloonLevelsBn } from '@/data/balloonGameDataBn';
+import { floatingBalloonCharacterConfig } from '@/data/characters/floating-balloon';
+import { playSound, playSoundEffect } from '@/utils/audioControl';
 import { useTranslation } from '@/utils/i18n';
+import { speakText, stopSpeaking } from '@/utils/speech';
+import { triggerVibration } from '@/utils/vibrationControl';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const BALLOON_COLORS = ['#FF5252', '#4CAF50', '#2196F3', '#FFEB3B', '#9C27B0', '#FF9800'];

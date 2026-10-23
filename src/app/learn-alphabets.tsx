@@ -1,3 +1,9 @@
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
 import SubjectCard from '@/components/SubjectCard';
@@ -8,12 +14,8 @@ import {
   STAR_SIGN_POEM_AND_LEARN,
 } from '@/constants/images';
 import { StaticColors } from '@/constants/theme';
-import { triggerInteraction } from '@/utils/vibrationControl';
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from '@/utils/i18n';
+import { triggerInteraction } from '@/utils/vibrationControl';
 
 export default function LearnAlphabetsScreen() {
   const { t } = useTranslation();

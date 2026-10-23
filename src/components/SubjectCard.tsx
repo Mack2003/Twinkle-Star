@@ -1,8 +1,10 @@
-import { adjustColor } from '@/utils/color';
-import { triggerInteraction } from '@/utils/vibrationControl';
-import { Image } from 'expo-image';
 import { useRef } from 'react';
 import { Animated, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Image } from 'expo-image';
+
+import { adjustColor } from '@/utils/color';
+import { triggerInteraction } from '@/utils/vibrationControl';
 
 interface SubjectCardProps {
   title: string;

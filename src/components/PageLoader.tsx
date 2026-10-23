@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
-import { Image, ImageSource } from 'expo-image';
+
 import { Asset } from 'expo-asset';
+import { Image, ImageSource } from 'expo-image';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,

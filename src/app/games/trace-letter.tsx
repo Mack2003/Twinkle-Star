@@ -1,3 +1,18 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, {
+  BounceIn,
+  runOnJS,
+  SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
+
 import AnimatedSprite from '@/components/AnimatedSprite';
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
@@ -12,22 +27,9 @@ import { traceLetterLevels } from '@/data/trace-letters';
 import { traceLetterLevelsBn } from '@/data/traceLettersBn';
 import { useAnimatedSprite } from '@/hooks/useAnimatedSprite';
 import { playSoundEffect } from '@/utils/audioControl';
+import { useTranslation } from '@/utils/i18n';
 import { speakText, stopSpeaking } from '@/utils/speech';
 import { triggerInteraction, triggerVibration } from '@/utils/vibrationControl';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useTranslation } from '@/utils/i18n';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, {
-  BounceIn,
-  runOnJS,
-  SharedValue,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
 
 export default function TraceLetterScreen() {
   const { spriteState, play } = useAnimatedSprite('idle');

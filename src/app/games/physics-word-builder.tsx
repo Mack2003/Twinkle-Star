@@ -1,19 +1,22 @@
-import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
-import Button3D from '@/components/Button3D';
-import { playSoundEffect } from '@/utils/audioControl';
-import { speakText, stopSpeaking } from '@/utils/speech';
-import { triggerVibration } from '@/utils/vibrationControl';
-import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
+
+import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
+import Button3D from '@/components/Button3D';
+import GameModal from '@/components/GameUI/GameModal';
+import TimerDisplay from '@/components/GameUI/TimerDisplay';
+import { playSoundEffect } from '@/utils/audioControl';
+import { useTranslation } from '@/utils/i18n';
+import { speakText, stopSpeaking } from '@/utils/speech';
+import { triggerVibration } from '@/utils/vibrationControl';
+
 import LetterTray from '../../components/PhysicsWordBuilder/LetterTray';
 import TargetWord from '../../components/PhysicsWordBuilder/TargetWord';
-import TimerDisplay from '@/components/GameUI/TimerDisplay';
-import GameModal from '@/components/GameUI/GameModal';
-import { useTranslation } from '@/utils/i18n';
 
 type GameState = 'playing' | 'paused' | 'level_complete' | 'level_failed';
 

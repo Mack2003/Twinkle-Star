@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { zustandStorage } from '@/utils/storage';
+
 import { ThemeType, ThemeMode } from '@/constants/theme';
+import { zustandStorage } from '@/utils/storage';
 
 interface SettingsState {
   // Persisted settings

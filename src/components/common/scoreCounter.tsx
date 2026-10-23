@@ -1,3 +1,5 @@
+import { useLayoutEffect, useMemo, useState } from 'react';
+
 import {
   Group,
   Image,
@@ -8,7 +10,6 @@ import {
   useImage,
 } from '@shopify/react-native-skia';
 import * as Speech from 'expo-speech';
-import { useLayoutEffect, useMemo, useState } from 'react';
 
 export default function ScoreCounter({ ref }: { ref: any | null }) {
   const canvasRef = useMemo(() => ref, [ref]);

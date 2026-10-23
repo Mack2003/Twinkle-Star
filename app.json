@@ -49,7 +49,11 @@
       "expo-audio",
       "expo-asset",
       "expo-speech-recognition",
-      "expo-video"
+      "expo-video",
+      "expo-font",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

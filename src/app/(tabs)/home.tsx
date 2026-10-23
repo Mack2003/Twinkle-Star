@@ -1,6 +1,11 @@
-import MenuCard from '@/components/MenuCard';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
-import { Colors, ThemeMode } from '@/constants/theme';
+import MenuCard from '@/components/MenuCard';
 import {
   BACKGROUNDIMAGE_FOREST_DARK,
   CARTOON_BABBYCOW_LEARN_ALPHABET,
@@ -9,12 +14,9 @@ import {
   CARTOON_BLUE_BARE_LISTEN_AND_LEARN_POEMS,
   CARTOON_GIRL_EXPLORE_AND_LEARN_WORDS,
 } from '@/constants/images';
-import { useUserStore } from '@/store/userStore';
+import { Colors, ThemeMode } from '@/constants/theme';
 import { useSettingsStore } from '@/store/settingsStore';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useUserStore } from '@/store/userStore';
 import { useTranslation } from '@/utils/i18n';
 
 export default function HomeScreen() {

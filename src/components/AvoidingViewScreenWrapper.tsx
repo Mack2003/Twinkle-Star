@@ -1,5 +1,6 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 interface AvoidingViewScreenWrapperProps {

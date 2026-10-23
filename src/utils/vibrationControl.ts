@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+
 import { useSettingsStore } from '@/store/settingsStore';
 import { playSound } from '@/utils/audioControl';
 
