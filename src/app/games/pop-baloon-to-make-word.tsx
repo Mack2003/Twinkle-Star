@@ -7,12 +7,13 @@ import {
   FLOATING_LAKE_PLATFORM_IMAGE,
 } from '@/constants/images';
 import { balloonLevels } from '@/data/balloonGameData';
+import { balloonLevelsBn } from '@/data/balloonGameDataBn';
 import { floatingBalloonCharacterConfig } from '@/data/characters/floating-balloon';
 import { playSound, playSoundEffect } from '@/utils/audioControl';
 import { speakText, stopSpeaking } from '@/utils/speech';
 import { triggerVibration } from '@/utils/vibrationControl';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Dimensions, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -28,10 +29,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import TimerDisplay from '@/components/GameUI/TimerDisplay';
 import GameModal from '@/components/GameUI/GameModal';
+import { useTranslation } from '@/utils/i18n';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const BALLOON_COLORS = ['#FF5252', '#4CAF50', '#2196F3', '#FFEB3B', '#9C27B0', '#FF9800'];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const ALPHABET_BN = 'অআইঈউঊঋএঐওঔকখগঘঙচছজঝঞটঠডঢণতথদধনপফবভমযরলশষসহড়ঢ়য়ৎংঃঁ'.split('');
 
 type BalloonData = {
   id: string;
@@ -44,8 +47,14 @@ type BalloonData = {
 type GameState = 'playing' | 'paused' | 'level_complete' | 'level_failed';
 
 export default function PopBalloonGameScreen() {
+  const { t } = useTranslation();
+  const { lang } = useLocalSearchParams();
+  const isBengaliLearning = lang === 'bengali';
+  const currentLevels = isBengaliLearning ? balloonLevelsBn : balloonLevels;
+  const currentAlphabet = isBengaliLearning ? ALPHABET_BN : ALPHABET;
+
   const [levelIndex, setLevelIndex] = useState(0);
-  const currentLevel = balloonLevels[levelIndex];
+  const currentLevel = currentLevels[levelIndex];
   const [currentLetterIndex, setCurrentLetterIndex] = useState(0);
   const [balloons, setBalloons] = useState<BalloonData[]>([]);
   const [pageLoaded, setPageLoaded] = useState(false);
@@ -133,10 +142,11 @@ export default function PopBalloonGameScreen() {
       if (isFromWord) {
         // Pick a random letter from the current word
         const wordLetters = currentLevel.word.split('');
+        const availableLetters = currentAlphabet.filter((l) => !currentLevel.word.includes(l));
         spawnLetter = wordLetters[Math.floor(Math.random() * wordLetters.length)];
       } else {
         // Pick a completely random letter from the alphabet
-        spawnLetter = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+        spawnLetter = currentAlphabet[Math.floor(Math.random() * currentAlphabet.length)];
       }
 
       const newBalloon: BalloonData = {
@@ -196,7 +206,7 @@ export default function PopBalloonGameScreen() {
   };
 
   const handleNextLevel = () => {
-    if (levelIndex + 1 < balloonLevels.length) {
+    if (levelIndex < currentLevels.length - 1) {
       setLevelIndex((prev) => prev + 1);
       setCurrentLetterIndex(0);
       setBalloons([]);
@@ -213,7 +223,7 @@ export default function PopBalloonGameScreen() {
         FLOATING_LAKE_PLATFORM_IMAGE,
       ]}
       overlayImage={BOOK_KNOW_YOUR_ALPHABET}
-      overlayText="Loading Balloon Pop..."
+      overlayText={t('loading_balloon_pop')}
     >
       <AvoidingViewScreenWrapper backgroundColor="#87CEEB">
         <Pressable
@@ -237,8 +247,10 @@ export default function PopBalloonGameScreen() {
             <Ionicons name="pause" size={28} color="#FFF" />
           </Pressable>
 
-          {/* Timer UI */}
-          {timeLeftMs !== null && <TimerDisplay timeLeftMs={timeLeftMs} isPausedSV={isPausedSV} />}
+          {/* Timer Component */}
+          {timeLeftMs !== null && (
+            <TimerDisplay timeLeftMs={timeLeftMs} isPaused={gameState !== 'playing'} />
+          )}
         </View>
 
         <View style={styles.gameContainer}>

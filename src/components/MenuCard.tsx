@@ -2,7 +2,8 @@ import { adjustColor } from '@/utils/color';
 import { triggerInteraction } from '@/utils/vibrationControl';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { ImageSourcePropType, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
+import Button3D from '@/components/Button3D';
 
 interface MenuCardProps {
   title: string;
@@ -13,11 +14,17 @@ interface MenuCardProps {
 }
 
 export default function MenuCard({ title, subtitle, color, imageSource, onPress }: MenuCardProps) {
+  const shadowColor = adjustColor(color, -0.2); // make it slightly darker for shadow
+
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
+    <Button3D
       onPress={triggerInteraction(onPress, 'click')}
-      style={[styles.card, { backgroundColor: color, borderColor: adjustColor(color, 0.1) }]}
+      backgroundColor={color}
+      shadowColor={shadowColor}
+      depth={6}
+      borderRadius={30}
+      containerStyle={styles.cardContainer}
+      innerStyle={styles.cardInner}
     >
       <View style={styles.imageContainer}>
         <Image source={imageSource} style={styles.image} contentFit="cover" />
@@ -29,27 +36,20 @@ export default function MenuCard({ title, subtitle, color, imageSource, onPress 
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={24} color="#FFF" style={styles.icon} />
-    </TouchableOpacity>
+    </Button3D>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  cardContainer: {
+    width: '100%',
+    height: 90,
+    marginVertical: 5,
+  },
+  cardInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 30,
     padding: 15,
-    marginVertical: 5,
-    borderBottomWidth: 10,
-    borderLeftWidth: 3,
-    borderRightWidth: 3,
-    borderTopWidth: 1,
-    width: '100%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 5,
   },
   imageContainer: {
     width: 60,

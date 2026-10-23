@@ -7,10 +7,13 @@ interface UserState {
   age: number | null;
   profileImage: string | null;
   hasOnboarded: boolean;
+  motherTongue: 'en' | 'bn';
+  hasLanguageSet: boolean;
   _hasHydrated: boolean; // Ram only
   setUser: (name: string, age: number, profileImage: string) => void;
   setOnboarded: (status: boolean) => void;
   setHasHydrated: (state: boolean) => void;
+  setMotherTongue: (lang: 'en' | 'bn') => void;
 }
 
 export const useUserStore = create<UserState>()(
@@ -20,10 +23,13 @@ export const useUserStore = create<UserState>()(
       age: null,
       profileImage: null,
       hasOnboarded: false,
+      motherTongue: 'en',
+      hasLanguageSet: false,
       _hasHydrated: false,
       setUser: (name, age, profileImage) => set({ name, age, profileImage, hasOnboarded: true }),
       setOnboarded: (status) => set({ hasOnboarded: status }),
       setHasHydrated: (state) => set({ _hasHydrated: state }),
+      setMotherTongue: (lang) => set({ motherTongue: lang, hasLanguageSet: true }),
     }),
     {
       name: 'user-storage',
@@ -34,6 +40,8 @@ export const useUserStore = create<UserState>()(
         age: state.age,
         profileImage: state.profileImage,
         hasOnboarded: state.hasOnboarded,
+        motherTongue: state.motherTongue,
+        hasLanguageSet: state.hasLanguageSet,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

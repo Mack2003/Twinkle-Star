@@ -16,7 +16,9 @@ import { playSoundEffect } from '@/utils/audioControl';
 import { triggerInteraction } from '@/utils/vibrationControl';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from '@/utils/i18n';
+import { alphabetLessonsBn } from '@/data/alphabetsBn';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -30,14 +32,18 @@ import Animated, {
 
 export default function LearnAbcdScreen() {
   const { spriteState, play } = useAnimatedSprite('idle');
+  const { t } = useTranslation();
+  const { lang } = useLocalSearchParams();
+  const isBengaliLearning = lang === 'bengali';
+  const currentAlphabetLessons = isBengaliLearning ? alphabetLessonsBn : alphabetLessons;
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isListening, setIsListening] = useState(false);
   const [hasAssetsLoaded, setHasAssetsLoaded] = useState(false);
   const isMounted = useRef(true);
 
-  const currentLesson = alphabetLessons[currentIndex % alphabetLessons.length];
-  const isFinished = currentIndex >= alphabetLessons.length;
+  const currentLesson = currentAlphabetLessons[currentIndex % currentAlphabetLessons.length];
+  const isFinished = currentIndex >= currentAlphabetLessons.length;
 
   useEffect(() => {
     if (isFinished) {
@@ -168,7 +174,7 @@ export default function LearnAbcdScreen() {
                   textAlign: 'center',
                 }}
               >
-                You Did It!
+                {t('you_did_it')}
               </Text>
               <Text
                 style={{
@@ -179,7 +185,7 @@ export default function LearnAbcdScreen() {
                   fontWeight: '500',
                 }}
               >
-                You finished the entire alphabet!
+                {t('you_finished_the_entire_alphabet')}
               </Text>
               <Button3D
                 backgroundColor="#00D8FF"
@@ -193,7 +199,7 @@ export default function LearnAbcdScreen() {
                 containerStyle={{ width: 200, height: 60 }}
                 innerStyle={{ justifyContent: 'center', alignItems: 'center' }}
               >
-                <Text style={styles.btnText}>Go Back</Text>
+                <Text style={styles.btnText}>{t('go_back')}</Text>
               </Button3D>
             </Animated.View>
           </View>
@@ -212,7 +218,7 @@ export default function LearnAbcdScreen() {
               >
                 <Ionicons name="arrow-back" size={24} color="#000" />
               </Button3D>
-              <Text style={styles.headerTitle}>Play Alphabets</Text>
+              <Text style={styles.headerTitle}>{t('play_alphabets')}</Text>
             </View>
 
             <ScrollView
@@ -260,7 +266,9 @@ export default function LearnAbcdScreen() {
                   >
                     <Ionicons name="mic" size={40} color="#FFF" />
                   </Button3D>
-                  <Text style={styles.speakText}>{isListening ? 'Listening...' : 'Speak Now'}</Text>
+                  <Text style={styles.speakText}>
+                    {isListening ? t('listening') : t('speak_now')}
+                  </Text>
                 </View>
               </View>
 
@@ -279,7 +287,7 @@ export default function LearnAbcdScreen() {
                   innerStyle={styles.actionBtnInner}
                 >
                   <Ionicons name="volume-high" size={24} color="#000" style={styles.btnIcon} />
-                  <Text style={styles.btnText}>Hear Letter</Text>
+                  <Text style={styles.btnText}>{t('hear_letter')}</Text>
                 </Button3D>
 
                 <Button3D
@@ -300,7 +308,7 @@ export default function LearnAbcdScreen() {
                   innerStyle={styles.actionBtnInner}
                 >
                   <Ionicons name="arrow-forward" size={24} color="#000" style={styles.btnIcon} />
-                  <Text style={styles.btnText}>Next Letter</Text>
+                  <Text style={styles.btnText}>{t('next_letter')}</Text>
                 </Button3D>
               </View>
             </ScrollView>

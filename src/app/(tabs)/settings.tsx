@@ -5,9 +5,11 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { triggerInteraction } from '@/utils/vibrationControl';
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
+import { useTranslation } from '@/utils/i18n';
 
 export default function SettingsScreen() {
-  const { name, age, setOnboarded, setUser } = useUserStore();
+  const { name, age, motherTongue, setOnboarded, setUser, setMotherTongue } = useUserStore();
+  const { t } = useTranslation();
 
   const { theme, vibrationEnabled, soundEnabled, setTheme, setVibrationEnabled, setSoundEnabled } =
     useSettingsStore();
@@ -44,25 +46,41 @@ export default function SettingsScreen() {
     }
   };
 
+  const toggleLanguage = () => {
+    triggerInteraction('click');
+    setMotherTongue(motherTongue === 'en' ? 'bn' : 'en');
+  };
+
   return (
     <AvoidingViewScreenWrapper backgroundColor={currentColors.background}>
       <View style={styles.container}>
-        <Text style={[styles.title, { color: currentColors.text }]}>Settings</Text>
+        <Text style={[styles.title, { color: currentColors.text }]}>{t('settings')}</Text>
 
         <View style={[styles.profileSection, { backgroundColor: currentColors.backgroundElement }]}>
-          <Text style={[styles.label, { color: '#FFD700' }]}>Current Profile</Text>
+          <Text style={[styles.label, { color: '#FFD700' }]}>{t('current_profile')}</Text>
           <Text style={[styles.info, { color: currentColors.text }]}>
-            Name: {name || 'Not set'}
+            {t('name')}: {name || t('not_set')}
           </Text>
-          <Text style={[styles.info, { color: currentColors.text }]}>Age: {age || 'Not set'}</Text>
+          <Text style={[styles.info, { color: currentColors.text }]}>
+            {t('age')}: {age || t('not_set')}
+          </Text>
         </View>
+
+        <TouchableOpacity
+          style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
+          onPress={toggleLanguage}
+        >
+          <Text style={[styles.buttonText, { color: currentColors.text }]}>
+            {t('mother_tongue')}: {motherTongue === 'en' ? 'English' : 'Bengali (বাংলা)'}
+          </Text>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
           onPress={toggleTheme}
         >
           <Text style={[styles.buttonText, { color: currentColors.text }]}>
-            Toggle Theme (Current: {theme})
+            {t('toggle_theme')} (Current: {theme})
           </Text>
         </TouchableOpacity>
 
@@ -71,7 +89,7 @@ export default function SettingsScreen() {
           onPress={toggleVibration}
         >
           <Text style={[styles.buttonText, { color: currentColors.text }]}>
-            Vibration: {vibrationEnabled ? 'ON' : 'OFF'}
+            {t('vibration')}: {vibrationEnabled ? 'ON' : 'OFF'}
           </Text>
         </TouchableOpacity>
 
@@ -80,12 +98,12 @@ export default function SettingsScreen() {
           onPress={toggleSound}
         >
           <Text style={[styles.buttonText, { color: currentColors.text }]}>
-            Tap Sounds: {soundEnabled ? 'ON' : 'OFF'}
+            {t('tap_sounds')}: {soundEnabled ? 'ON' : 'OFF'}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.button} onPress={handleReset}>
-          <Text style={styles.buttonText}>Reset Profile & Restart</Text>
+          <Text style={styles.buttonText}>{t('reset_profile_and_restart')}</Text>
         </TouchableOpacity>
       </View>
     </AvoidingViewScreenWrapper>

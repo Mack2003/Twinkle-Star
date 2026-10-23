@@ -13,8 +13,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from '@/utils/i18n';
 
 export default function LearnAlphabetsScreen() {
+  const { t } = useTranslation();
   const [language, setLanguage] = useState<'english' | 'bengali'>('english');
 
   return (
@@ -32,7 +34,7 @@ export default function LearnAlphabetsScreen() {
         >
           <Ionicons name="arrow-back" size={24} color="#000" />
         </Button3D>
-        <Text style={styles.headerTitle}>Learn Alphabets</Text>
+        <Text style={styles.headerTitle}>{t('learn_alphabets')}</Text>
       </View>
 
       {/* Language Toggle */}
@@ -60,35 +62,49 @@ export default function LearnAlphabetsScreen() {
       {/* Cards ScrollView */}
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <SubjectCard
-          title="Learn ABCD"
-          subtitle="Learn your letters!"
+          title={language === 'english' ? t('learn_abcd') : t('learn_bengali_vowels')}
+          subtitle={
+            language === 'english' ? t('learn_your_letters') : t('learn_bengali_vowels_subtitle')
+          }
           color="#9A8C10" // Olive Gold
           imageSource={BOOK_KNOW_YOUR_ALPHABET}
-          onPress={() => router.push('/learn-abcd')}
+          onPress={() => router.push({ pathname: '/learn-abcd', params: { lang: language } })}
         />
 
         <SubjectCard
-          title="Alphabet Games"
-          subtitle="Play and match letters!"
+          title={language === 'english' ? t('alphabet_games') : t('bengali_alphabet_games')}
+          subtitle={
+            language === 'english'
+              ? t('play_and_match_letters')
+              : t('play_and_match_bengali_letters')
+          }
           color="#0C7785" // Teal
           imageSource={ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET}
-          onPress={() => router.push('/games')}
+          onPress={() => router.push({ pathname: '/games', params: { lang: language } })}
         />
 
         <SubjectCard
-          title="Alphabet Poems"
-          subtitle="Sing along with ABCs!"
+          title={language === 'english' ? t('alphabet_poems') : t('bengali_alphabet_poems')}
+          subtitle={
+            language === 'english' ? t('sing_along_with_abcs') : t('sing_along_with_bengali_abcs')
+          }
           color="#067851" // Green
           imageSource={STAR_SIGN_POEM_AND_LEARN}
           onPress={() => {}}
         />
 
         <SubjectCard
-          title="Draw & Practice"
-          subtitle="Trace and color letters!"
+          title={language === 'english' ? t('draw_and_practice') : t('draw_and_practice_bengali')}
+          subtitle={
+            language === 'english'
+              ? t('trace_and_color_letters')
+              : t('trace_and_color_bengali_letters')
+          }
           color="#06485E" // Navy Blue
           imageSource={PENCIL_DRAW_YOUR_ALPHABET}
-          onPress={() => {}}
+          onPress={() =>
+            router.push({ pathname: '/games/trace-letter', params: { lang: language } })
+          }
         />
       </ScrollView>
     </AvoidingViewScreenWrapper>

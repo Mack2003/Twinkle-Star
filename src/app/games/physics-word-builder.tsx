@@ -4,7 +4,7 @@ import { playSoundEffect } from '@/utils/audioControl';
 import { speakText, stopSpeaking } from '@/utils/speech';
 import { triggerVibration } from '@/utils/vibrationControl';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -13,6 +13,7 @@ import LetterTray from '../../components/PhysicsWordBuilder/LetterTray';
 import TargetWord from '../../components/PhysicsWordBuilder/TargetWord';
 import TimerDisplay from '@/components/GameUI/TimerDisplay';
 import GameModal from '@/components/GameUI/GameModal';
+import { useTranslation } from '@/utils/i18n';
 
 type GameState = 'playing' | 'paused' | 'level_complete' | 'level_failed';
 
@@ -21,17 +22,48 @@ const LEVELS = [
   {
     word: 'CAT',
     letters: ['C', 'A', 'T', 'G', 'O', 'D'],
-    startSpeech: 'Let us build the word CAT. Drag the letters to the boxes.',
-    wrongSpeech: 'That is not right. Let us try again.',
-    successSpeech: 'Awesome! You spelled CAT!',
+    startSpeech: {
+      en: 'Let us build the word CAT. Drag the letters to the boxes.',
+      bn: 'চলো CAT শব্দটি তৈরি করি। বাক্সগুলোতে অক্ষরগুলো টেনে আনো।',
+    },
+    wrongSpeech: {
+      en: 'That is not right. Let us try again.',
+      bn: 'এটি ঠিক নয়। চলো আবার চেষ্টা করি।',
+    },
+    successSpeech: { en: 'Awesome! You spelled CAT!', bn: 'দারুণ! তুমি CAT বানান করেছো!' },
     difficulty: { timeLimitMs: 60000 },
   },
   {
     word: 'DOG',
     letters: ['D', 'O', 'G', 'B', 'A', 'T'],
-    startSpeech: 'Now let us build DOG.',
-    wrongSpeech: 'Oops, try again!',
-    successSpeech: 'Great job, you spelled DOG!',
+    startSpeech: { en: 'Now let us build DOG.', bn: 'এবার চলো DOG তৈরি করি।' },
+    wrongSpeech: { en: 'Oops, try again!', bn: 'উফ, আবার চেষ্টা করো!' },
+    successSpeech: { en: 'Great job, you spelled DOG!', bn: 'খুব ভালো, তুমি DOG বানান করেছো!' },
+    difficulty: { timeLimitMs: 60000 },
+  },
+];
+
+const LEVELS_BN = [
+  {
+    word: 'জল',
+    letters: ['জ', 'ল', 'প', 'ম', 'ব', 'ক'],
+    startSpeech: {
+      en: 'Let us build the word জল. Drag the letters to the boxes.',
+      bn: 'চলো জল শব্দটি তৈরি করি। বাক্সগুলোতে অক্ষরগুলো টেনে আনো।',
+    },
+    wrongSpeech: {
+      en: 'That is not right. Let us try again.',
+      bn: 'এটি ঠিক নয়। চলো আবার চেষ্টা করি।',
+    },
+    successSpeech: { en: 'Awesome! You spelled জল!', bn: 'দারুণ! তুমি জল বানান করেছো!' },
+    difficulty: { timeLimitMs: 60000 },
+  },
+  {
+    word: 'বল',
+    letters: ['ব', 'ল', 'দ', 'ম', 'জ', 'ক'],
+    startSpeech: { en: 'Now let us build বল.', bn: 'এবার চলো বল তৈরি করি।' },
+    wrongSpeech: { en: 'Oops, try again!', bn: 'উফ, আবার চেষ্টা করো!' },
+    successSpeech: { en: 'Great job, you spelled বল!', bn: 'খুব ভালো, তুমি বল বানান করেছো!' },
     difficulty: { timeLimitMs: 60000 },
   },
 ];
@@ -39,8 +71,13 @@ const LEVELS = [
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function PhysicsWordBuilderScreen() {
+  const { t } = useTranslation();
+  const { lang } = useLocalSearchParams();
+  const isBengaliLearning = lang === 'bengali';
+  const currentLevels = isBengaliLearning ? LEVELS_BN : LEVELS;
+
   const [levelIndex, setLevelIndex] = useState(0);
-  const currentLevel = LEVELS[levelIndex];
+  const currentLevel = currentLevels[levelIndex];
 
   const [placedLetters, setPlacedLetters] = useState<
     Record<number, { id: string; letter: string }>
@@ -268,7 +305,7 @@ export default function PhysicsWordBuilderScreen() {
   };
 
   const handleNextLevel = () => {
-    if (levelIndex + 1 < LEVELS.length) {
+    if (levelIndex < currentLevels.length - 1) {
       setLevelIndex((prev) => prev + 1);
       setGameState('playing');
       setIsCheckingWord(false);
@@ -311,7 +348,7 @@ export default function PhysicsWordBuilderScreen() {
 
             {/* Timer UI */}
             {timeLeftMs !== null && (
-              <TimerDisplay timeLeftMs={timeLeftMs} isPausedSV={isPausedSV} />
+              <TimerDisplay timeLeftMs={timeLeftMs} isPaused={gameState !== 'playing'} />
             )}
           </View>
 
@@ -338,7 +375,7 @@ export default function PhysicsWordBuilderScreen() {
             >
               <View style={styles.speakerInner}>
                 <Ionicons name="volume-high" size={24} color="#FFF" />
-                <Text style={styles.speakerText}>Hear the Word</Text>
+                <Text style={styles.speakerText}>{t('hear_the_word')}</Text>
               </View>
             </Button3D>
           </View>

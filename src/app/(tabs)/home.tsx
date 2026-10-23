@@ -15,11 +15,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from '@/utils/i18n';
 
 export default function HomeScreen() {
   const { name } = useUserStore();
   const { theme } = useSettingsStore();
   const currentColors = Colors[theme];
+  const { t } = useTranslation();
 
   // Using the requested dummy image
   const dummyAvatar = BACKGROUNDIMAGE_FOREST_DARK;
@@ -36,7 +38,7 @@ export default function HomeScreen() {
               { color: ThemeMode.LIGHT === theme ? '#8a4704ff' : currentColors.text },
             ]}
           >
-            Hi, {name || 'Little Learner'}!
+            {t('hi')}, {name || t('little_learner')}!
           </Text>
         </View>
         <TouchableOpacity onPress={() => router.push('/(tabs)/settings')}>
@@ -48,48 +50,48 @@ export default function HomeScreen() {
         {/* Banner */}
         <View style={styles.banner}>
           <View style={styles.bannerTextContainer}>
-            <Text style={styles.bannerTitle}>Ready for Fun?</Text>
-            <Text style={styles.bannerSubtitle}>Choose an island to explore!</Text>
+            <Text style={styles.bannerTitle}>{t('ready_for_fun')}</Text>
+            <Text style={styles.bannerSubtitle}>{t('choose_an_island_to_explore')}</Text>
           </View>
           <Ionicons name="rocket" size={60} color="#E5B900" style={styles.bannerIcon} />
         </View>
 
         {/* Menu Cards */}
         <MenuCard
-          title="Learn Alphabets"
-          subtitle="A is for Apple, B is for Boy"
+          title={t('learn_alphabets')}
+          subtitle={t('learn_alphabets_subtitle')}
           color="#FFD13B" // Yellow
           imageSource={CARTOON_BABBYCOW_LEARN_ALPHABET}
           onPress={() => router.push('/learn-alphabets')}
         />
 
         <MenuCard
-          title="Learn Numbers"
-          subtitle="Count 1, 2, 3... to 100!"
+          title={t('learn_numbers')}
+          subtitle={t('learn_numbers_subtitle')}
           color="#0099FF" // Blue
           imageSource={CARTOON_TADDYBARE_LEARN_NUMBERS}
           onPress={() => {}}
         />
 
         <MenuCard
-          title="Drawing Fun"
-          subtitle="Color your world with magic!"
+          title={t('drawing_fun')}
+          subtitle={t('drawing_fun_subtitle')}
           color="#00B55B" // Green
           imageSource={CARTTON_BRUSH_DRAW_AND_FUN}
           onPress={() => {}}
         />
 
         <MenuCard
-          title="Poetry & Games"
-          subtitle="Sing along and play together"
+          title={t('poetry_and_games')}
+          subtitle={t('poetry_and_games_subtitle')}
           color="#FF3333" // Red
           imageSource={CARTOON_BLUE_BARE_LISTEN_AND_LEARN_POEMS}
           onPress={() => {}}
         />
 
         <MenuCard
-          title="Word Explorer"
-          subtitle="Find hidden treasures!"
+          title={t('word_explorer')}
+          subtitle={t('word_explorer_subtitle')}
           color="#A32CC4" // Purple
           imageSource={CARTOON_GIRL_EXPLORE_AND_LEARN_WORDS}
           onPress={() => {}}
@@ -98,7 +100,7 @@ export default function HomeScreen() {
         {/* Weekly Star Progress */}
         <View style={styles.progressContainer}>
           <View style={styles.progressHeader}>
-            <Text style={styles.progressTitle}>Weekly Star Progress</Text>
+            <Text style={styles.progressTitle}>{t('weekly_star_progress')}</Text>
             <Text style={styles.progressScore}>12 / 20 ⭐</Text>
           </View>
           <View style={styles.dotsContainer}>

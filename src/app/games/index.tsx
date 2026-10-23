@@ -1,18 +1,17 @@
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
-import {
-  BOOK_KNOW_YOUR_ALPHABET,
-  PENCIL_DRAW_YOUR_ALPHABET,
-  ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET,
-} from '@/constants/images';
+import { PENCIL_DRAW_YOUR_ALPHABET, ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET } from '@/constants/images';
 import { StaticColors } from '@/constants/theme';
 import { triggerInteraction } from '@/utils/vibrationControl';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from '@/utils/i18n';
 
 export default function GamesMenuScreen() {
+  const { t } = useTranslation();
+  const { lang } = useLocalSearchParams();
   return (
     <AvoidingViewScreenWrapper backgroundColor="#F7F7F7">
       {/* Header */}
@@ -28,28 +27,23 @@ export default function GamesMenuScreen() {
         >
           <Ionicons name="arrow-back" size={24} color="#000" />
         </Button3D>
-        <Text style={styles.headerTitle}>Mini Games</Text>
+        <Text style={styles.headerTitle}>{t('mini_games')}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Real Game */}
         <GameCard
-          title="Physics Word Builder"
+          title={t('physics_word_builder')}
           imageSource={ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET} // Placeholder
-          onPress={() => router.push('/games/physics-word-builder')}
-        />
-
-        {/* Dummy Games */}
-        <GameCard
-          title="Letter Matcher"
-          imageSource={BOOK_KNOW_YOUR_ALPHABET} // Placeholder
-          onPress={() => {}}
+          onPress={() => router.push({ pathname: '/games/physics-word-builder', params: { lang } })}
         />
 
         <GameCard
-          title="Alphabet Bubble Pop"
+          title={t('alphabet_bubble_pop')}
           imageSource={PENCIL_DRAW_YOUR_ALPHABET} // Placeholder
-          onPress={() => router.push('/games/pop-baloon-to-make-word')}
+          onPress={() =>
+            router.push({ pathname: '/games/pop-baloon-to-make-word', params: { lang } })
+          }
         />
       </ScrollView>
     </AvoidingViewScreenWrapper>

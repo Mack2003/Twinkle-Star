@@ -13,15 +13,15 @@ import Animated, {
 
 interface TimerDisplayProps {
   timeLeftMs: number;
-  isPausedSV: SharedValue<boolean>;
+  isPaused: boolean;
 }
 
-export default function TimerDisplay({ timeLeftMs, isPausedSV }: TimerDisplayProps) {
+export default function TimerDisplay({ timeLeftMs, isPaused }: TimerDisplayProps) {
   const scale = useSharedValue(1);
 
   // Pulse animation when time <= 10s
   useEffect(() => {
-    if (timeLeftMs <= 10000 && timeLeftMs > 0 && !isPausedSV.value) {
+    if (timeLeftMs <= 10000 && timeLeftMs > 0 && !isPaused) {
       scale.value = withRepeat(
         withSequence(
           withTiming(1.2, { duration: 250, easing: Easing.ease }),
@@ -34,7 +34,7 @@ export default function TimerDisplay({ timeLeftMs, isPausedSV }: TimerDisplayPro
       cancelAnimation(scale);
       scale.value = withTiming(1);
     }
-  }, [timeLeftMs, isPausedSV.value]);
+  }, [timeLeftMs, isPaused]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
