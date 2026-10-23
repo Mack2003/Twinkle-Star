@@ -7,7 +7,6 @@ import Animated, {
   cancelAnimation,
   Easing,
   runOnJS,
-  SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -64,19 +63,12 @@ export default function PopBalloonGameScreen() {
   // Timer state
   const [timeLeftMs, setTimeLeftMs] = useState<number | null>(null);
 
-  // Use isPaused shared value so Worklets can react
-  const isPausedSV = useSharedValue(false);
   const [gameState, setGameState] = useState<GameState>('playing');
 
   // Setup level defaults when level changes
   useEffect(() => {
     setTimeLeftMs(currentLevel.difficulty.timeLimitMs);
   }, [levelIndex]);
-
-  // Update shared value when react state changes
-  useEffect(() => {
-    isPausedSV.value = gameState !== 'playing';
-  }, [gameState]);
 
   // BackHandler integration
   useEffect(() => {
@@ -260,7 +252,7 @@ export default function PopBalloonGameScreen() {
             <FloatingBalloon
               key={b.id}
               data={b}
-              isPausedSV={isPausedSV}
+              isPaused={gameState !== 'playing'}
               onPop={() => handleBalloonPop(b.id, b.letter)}
               onEscape={() => setBalloons((prev) => prev.filter((x) => x.id !== b.id))}
             />
@@ -269,7 +261,7 @@ export default function PopBalloonGameScreen() {
           <HoveringPlatform
             word={currentLevel.word}
             currentIndex={currentLetterIndex}
-            isPausedSV={isPausedSV}
+            isPaused={gameState !== 'playing'}
           />
         </View>
 
@@ -303,11 +295,11 @@ export default function PopBalloonGameScreen() {
 function HoveringPlatform({
   word,
   currentIndex,
-  isPausedSV,
+  isPaused,
 }: {
   word: string;
   currentIndex: number;
-  isPausedSV: SharedValue<boolean>;
+  isPaused: boolean;
 }) {
   const translateY = useSharedValue(0);
   const translateX = useSharedValue(0);
@@ -331,13 +323,13 @@ function HoveringPlatform({
 
   // Effect to cancel/restart animations when pause state changes
   useEffect(() => {
-    if (isPausedSV.value) {
+    if (isPaused) {
       cancelAnimation(translateY);
       cancelAnimation(translateX);
     } else {
       startAnimation();
     }
-  }, [isPausedSV.value]);
+  }, [isPaused]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }, { translateX: translateX.value }],
@@ -386,12 +378,12 @@ function FloatingBalloon({
   data,
   onPop,
   onEscape,
-  isPausedSV,
+  isPaused,
 }: {
   data: BalloonData;
   onPop: () => void;
   onEscape: () => void;
-  isPausedSV: SharedValue<boolean>;
+  isPaused: boolean;
 }) {
   const translateY = useSharedValue(SCREEN_HEIGHT);
   const hasFinished = useRef(false);
@@ -411,7 +403,7 @@ function FloatingBalloon({
   }, []);
 
   useEffect(() => {
-    if (isPausedSV.value) {
+    if (isPaused) {
       cancelAnimation(translateY);
     } else {
       if (hasFinished.current) return;
@@ -419,7 +411,7 @@ function FloatingBalloon({
       const remainingDuration = data.duration * Math.max(0.01, 1 - progress);
       startFlight(remainingDuration);
     }
-  }, [isPausedSV.value]);
+  }, [isPaused]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],

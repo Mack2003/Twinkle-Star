@@ -92,19 +92,12 @@ export default function PhysicsWordBuilderScreen() {
   // Timer state
   const [timeLeftMs, setTimeLeftMs] = useState<number | null>(null);
 
-  // Use isPaused shared value so Worklets can react
-  const isPausedSV = useSharedValue(false);
   const [gameState, setGameState] = useState<GameState>('playing');
 
   // Setup level defaults when level changes
   useEffect(() => {
     setTimeLeftMs(currentLevel.difficulty.timeLimitMs);
   }, [levelIndex]);
-
-  // Update shared value when react state changes
-  useEffect(() => {
-    isPausedSV.value = gameState !== 'playing';
-  }, [gameState]);
 
   const isHoveringTraySV = useSharedValue(false);
   const TRAY_Y_THRESHOLD = Dimensions.get('window').height - 300;
