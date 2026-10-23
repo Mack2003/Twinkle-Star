@@ -1,15 +1,24 @@
 import * as Speech from 'expo-speech';
 
+import { useSettingsStore } from '@/store/settingsStore';
 import { useUserStore } from '@/store/userStore';
 import { translateText } from '@/utils/i18n';
 
 export type LocalizedText = { en: string; bn?: string };
 
+let activeSpeechCount = 0;
+
+/**
+ * Returns whether speech synthesis (TTS) is currently active.
+ * Used by sound effect managers to duck SFX when dialogue/voiceover is speaking.
+ */
+export const isSpeechActive = (): boolean => activeSpeechCount > 0;
+
 /**
  * Utility to convert text to speech using Expo Speech.
  *
  * @param text The string of text to be spoken, or a LocalizedText object containing both languages.
- * @param options Optional overrides for pitch, rate, language, etc.
+ * @param options Optional overrides for pitch, rate, language, volume, etc.
  */
 export const speakText = (
   text: string | LocalizedText,
@@ -20,6 +29,7 @@ export const speakText = (
     Speech.stop();
 
     const motherTongue = useUserStore.getState().motherTongue;
+    const { voiceVolume = 1.0 } = useSettingsStore.getState();
 
     let translatedText: string;
     if (typeof text === 'string') {
@@ -30,21 +40,31 @@ export const speakText = (
 
     const speechLanguage = motherTongue === 'bn' ? 'bn-IN' : 'en-US';
 
+    activeSpeechCount++;
+
+    const cleanup = () => {
+      activeSpeechCount = Math.max(0, activeSpeechCount - 1);
+    };
+
     Speech.speak(translatedText, {
       language: speechLanguage,
       pitch: 1.0, // 1.0 is normal pitch
       rate: 1.0, // 1.0 is normal speed
+      volume: options?.volume ?? Math.max(0.0, Math.min(1.0, voiceVolume)),
       ...options,
       onDone: () => {
-        if (options?.onDone) options.onDone();
+        cleanup();
+        if (options?.onDone) (options.onDone as any)();
         resolve();
       },
       onStopped: () => {
-        if (options?.onStopped) options.onStopped();
+        cleanup();
+        if (options?.onStopped) (options.onStopped as any)();
         resolve();
       },
       onError: (error) => {
-        if (options?.onError) options.onError(error);
+        cleanup();
+        if (options?.onError) (options.onError as any)(error);
         resolve(); // Resolve anyway so dependent logic isn't permanently blocked
       },
     });
@@ -55,5 +75,6 @@ export const speakText = (
  * Stop any ongoing speech immediately.
  */
 export const stopSpeaking = () => {
+  activeSpeechCount = 0;
   Speech.stop();
 };

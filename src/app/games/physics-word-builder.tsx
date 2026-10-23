@@ -248,9 +248,13 @@ export default function PhysicsWordBuilderScreen() {
             setTimeout(() => {
               playSoundEffect('win');
               stopSpeaking();
-              speakText(currentLevel.successSpeech).then(() => {
-                setGameState('level_complete');
-              });
+              // Game industry audio sequencing: let the victory fanfare lead,
+              // then deliver the success voiceover with crystal clarity
+              setTimeout(() => {
+                speakText(currentLevel.successSpeech).then(() => {
+                  setGameState('level_complete');
+                });
+              }, 800);
             }, 500);
           } else {
             // All full but WRONG!

@@ -9,6 +9,8 @@ interface SettingsState {
   theme: ThemeType;
   vibrationEnabled: boolean;
   soundEnabled: boolean;
+  sfxVolume: number;
+  voiceVolume: number;
 
   // Transient state (Plain RAM - won't be saved to storage)
   isMusicPlaying: boolean;
@@ -17,6 +19,8 @@ interface SettingsState {
   setTheme: (theme: ThemeType) => void;
   setVibrationEnabled: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setSfxVolume: (volume: number) => void;
+  setVoiceVolume: (volume: number) => void;
   setMusicPlaying: (playing: boolean) => void;
 }
 
@@ -26,11 +30,15 @@ export const useSettingsStore = create<SettingsState>()(
       theme: ThemeMode.LIGHT,
       vibrationEnabled: true,
       soundEnabled: true,
+      sfxVolume: 0.8,
+      voiceVolume: 1.0,
       isMusicPlaying: true,
 
       setTheme: (theme) => set({ theme }),
       setVibrationEnabled: (enabled) => set({ vibrationEnabled: enabled }),
       setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
+      setSfxVolume: (sfxVolume) => set({ sfxVolume }),
+      setVoiceVolume: (voiceVolume) => set({ voiceVolume }),
       setMusicPlaying: (playing) => set({ isMusicPlaying: playing }),
     }),
     {
@@ -42,6 +50,8 @@ export const useSettingsStore = create<SettingsState>()(
         theme: state.theme,
         vibrationEnabled: state.vibrationEnabled,
         soundEnabled: state.soundEnabled,
+        sfxVolume: state.sfxVolume,
+        voiceVolume: state.voiceVolume,
       }),
     },
   ),

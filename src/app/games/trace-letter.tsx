@@ -92,20 +92,22 @@ export default function TraceLetterScreen() {
     lastPoint.current = null;
   }, [currentLevel, isLevelComplete]);
 
-  const handleSuccess = useCallback(() => {
-    if (isLevelComplete) return;
-    setIsLevelComplete(true);
-    triggerInteraction('win');
-    speakText(currentLevel.successSpeech).then(() => {
-      advanceLetter();
-    });
-    play('idle', { loop: true });
-  }, [currentLevel, isLevelComplete]);
-
   const advanceLetter = useCallback(() => {
     stopSpeaking();
     setCurrentIndex((prev) => prev + 1);
   }, []);
+
+  const handleSuccess = useCallback(() => {
+    if (isLevelComplete) return;
+    setIsLevelComplete(true);
+    triggerInteraction('win');
+    setTimeout(() => {
+      speakText(currentLevel.successSpeech).then(() => {
+        advanceLetter();
+      });
+    }, 700);
+    play('idle', { loop: true });
+  }, [currentLevel, isLevelComplete, advanceLetter, play]);
 
   const addPoint = useCallback((x: number, y: number) => {
     if (lastPoint.current) {

@@ -5,6 +5,8 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated';
 
+import { initAudioMode } from '@/utils/audioControl';
+
 export { ErrorBoundary } from 'expo-router';
 
 // Configure Reanimated logger: disable strict mode to avoid noisy render warnings
@@ -12,6 +14,9 @@ configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
   strict: false,
 });
+
+// Initialize global audio session for games (non-ducking, mix-with-others)
+initAudioMode();
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
