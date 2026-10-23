@@ -1,4 +1,29 @@
-import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
+interface ExpoSpeechRecognitionModuleType {
+  requestPermissionsAsync(): Promise<{ granted: boolean }>;
+  start(options: Record<string, unknown>): void;
+  stop(): void;
+  abort(): void;
+  addListener(eventName: string, listener: (...args: any[]) => void): { remove: () => void };
+}
+
+let ExpoSpeechRecognitionModule: ExpoSpeechRecognitionModuleType | null = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  ExpoSpeechRecognitionModule = require('expo-speech-recognition').ExpoSpeechRecognitionModule;
+} catch {
+  // Native module ExpoSpeechRecognition is not compiled into standard Expo Go.
+  // It is available in custom development builds (npx expo run:android / eas build).
+  ExpoSpeechRecognitionModule = null;
+}
+
+/**
+ * Returns whether native speech recognition is available in the current runtime environment.
+ * In Expo Go, this returns false because the native module is not linked in Expo Go.
+ * In a development build (expo run:android / expo run:ios), this returns true.
+ */
+export function isSpeechRecognitionSupported(): boolean {
+  return ExpoSpeechRecognitionModule != null;
+}
 
 export interface SpeechRecognitionConfig {
   /**
@@ -37,6 +62,15 @@ export interface SpeechRecognitionConfig {
  * @returns A Promise that resolves to the final recognized string.
  */
 export async function listenForSpeech(config: SpeechRecognitionConfig = {}): Promise<string> {
+  if (!ExpoSpeechRecognitionModule) {
+    console.warn(
+      '[SpeechRecognition] Native module ExpoSpeechRecognition is not available in Expo Go. A development build (npx expo run:android) is required for voice recognition.',
+    );
+    throw new Error(
+      'Speech recognition requires a development build and is not available in Expo Go.',
+    );
+  }
+
   const {
     cooldownMs = 3000,
     lang = 'en-US',
@@ -70,8 +104,8 @@ export async function listenForSpeech(config: SpeechRecognitionConfig = {}): Pro
 
       // Stop the underlying recognition engine
       try {
-        ExpoSpeechRecognitionModule.stop();
-      } catch (e) {
+        ExpoSpeechRecognitionModule?.stop();
+      } catch {
         // Ignore stop errors if it's already stopped
       }
     };
@@ -164,9 +198,10 @@ export async function listenForSpeech(config: SpeechRecognitionConfig = {}): Pro
  * Forcefully aborts any active speech recognition session.
  */
 export function stopListening() {
+  if (!ExpoSpeechRecognitionModule) return;
   try {
     ExpoSpeechRecognitionModule.stop();
-  } catch (e) {
+  } catch {
     // Ignore errors if not listening
   }
 }

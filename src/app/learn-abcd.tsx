@@ -29,7 +29,11 @@ import { useAnimatedSprite } from '@/hooks/useAnimatedSprite';
 import { playSoundEffect } from '@/utils/audioControl';
 import { useTranslation } from '@/utils/i18n';
 import { speakText, stopSpeaking } from '@/utils/speech';
-import { listenForSpeech, stopListening } from '@/utils/speechRecognition';
+import {
+  isSpeechRecognitionSupported,
+  listenForSpeech,
+  stopListening,
+} from '@/utils/speechRecognition';
 import { triggerInteraction } from '@/utils/vibrationControl';
 
 export default function LearnAbcdScreen() {
@@ -88,6 +92,10 @@ export default function LearnAbcdScreen() {
   }, [currentIndex, hasAssetsLoaded]);
 
   const handleStartListening = async () => {
+    if (!isSpeechRecognitionSupported()) {
+      return;
+    }
+
     setIsListening(true);
     triggerInteraction('info'); // Little buzz to let them know it's listening
 
