@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated';
 
@@ -44,6 +45,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (appIsReady) {
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
       SplashScreen.hideAsync();
       void warmDeferredBackgroundAssets();
     }

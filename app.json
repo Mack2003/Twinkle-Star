@@ -3,7 +3,7 @@
     "name": "Twinkle Star",
     "slug": "Twinkle_Star",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "twinklestar",
     "userInterfaceStyle": "automatic",
@@ -50,6 +50,12 @@
       "expo-video",
       "expo-font",
       "expo-image",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT"
+        }
+      ],
       "expo-status-bar",
       "expo-web-browser"
     ],

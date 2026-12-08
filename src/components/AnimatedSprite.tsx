@@ -82,10 +82,16 @@ export interface AnimatedSpriteProps {
   fpsOverride?: number;
   /** If true, renders only Skia elements instead of wrapping in a View/Canvas */
   asSkiaNode?: boolean;
+  /** Optional override for rendered sprite width */
+  displayWidth?: number;
+  /** Optional override for rendered sprite height */
+  displayHeight?: number;
   /** Optional styles for the wrapping View (only used when asSkiaNode is false) */
   style?: ViewStyle;
   /** Callback fired when a non-looping animation finishes its sequence */
   onAnimationEnd?: () => void;
+  /** Callback fired once the sprite texture image is decoded and ready to render */
+  onReady?: () => void;
 }
 
 export default function AnimatedSprite({
@@ -97,8 +103,11 @@ export default function AnimatedSprite({
   loopOverride,
   fpsOverride,
   asSkiaNode = false,
+  displayWidth: displayWidthOverride,
+  displayHeight: displayHeightOverride,
   style,
   onAnimationEnd,
+  onReady,
 }: AnimatedSpriteProps) {
   // Extract the specific animation config
   const activeAnimConfig = character.animations[animation];
@@ -127,8 +136,10 @@ export default function AnimatedSprite({
   const columns = configToUse?.columns ?? character.defaultColumns;
   const rows = configToUse?.rows ?? character.defaultRows;
   const fps = fpsOverride ?? configToUse?.fps ?? character.defaultFps;
-  const displayWidth = configToUse?.displayWidth ?? character.defaultDisplayWidth;
-  const displayHeight = configToUse?.displayHeight ?? character.defaultDisplayHeight;
+  const displayWidth =
+    displayWidthOverride ?? configToUse?.displayWidth ?? character.defaultDisplayWidth;
+  const displayHeight =
+    displayHeightOverride ?? configToUse?.displayHeight ?? character.defaultDisplayHeight;
 
   const customFrameWidth = configToUse?.frameWidth ?? character.defaultFrameWidth;
   const customFrameHeight = configToUse?.frameHeight ?? character.defaultFrameHeight;
@@ -142,6 +153,18 @@ export default function AnimatedSprite({
 
   // Total frames in the specific animation slice
   const animationFrameCount = endFrame - startFrame + 1;
+  const hasReportedReadyRef = useRef(false);
+
+  useEffect(() => {
+    hasReportedReadyRef.current = false;
+  }, [source, animation]);
+
+  useEffect(() => {
+    if (image && configToUse && !hasReportedReadyRef.current) {
+      hasReportedReadyRef.current = true;
+      onReady?.();
+    }
+  }, [image, configToUse, onReady]);
 
   useEffect(() => {
     if (playing && animationFrameCount > 0 && image && configToUse) {

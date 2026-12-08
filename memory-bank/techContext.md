@@ -13,7 +13,7 @@
 - **Media & Feedback**:
   - `expo-image ~57.0.5`, `expo-linear-gradient ~57.0.2`
   - `expo-audio ~57.0.5`, `expo-video ~57.0.5`, `expo-speech ~57.0.3`, `expo-speech-recognition ^56.0.1`
-  - `expo-haptics ~57.0.3`, `expo-font ~57.0.4` (`LilitaOne`, `@expo-google-fonts/mogra` `Mogra`)
+  - `expo-haptics ~57.0.3`, `expo-font ~57.0.4` (`LilitaOne`, `@expo-google-fonts/mogra` `Mogra`), `expo-screen-orientation ~57.0.3`
 - **State & Data**: `zustand ^5.0.14`, `@react-native-async-storage/async-storage 2.2.0`, `@tanstack/react-query ^5.101.1`, `axios ^1.18.1`
 
 ## TypeScript Path Aliases (`tsconfig.json`)

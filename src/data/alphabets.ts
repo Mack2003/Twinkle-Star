@@ -1,4 +1,19 @@
+import { CharacterConfig } from '@/components/AnimatedSprite';
+import { SOUND_A_FOR_APPLE, SOUND_B_FOR_BEAR } from '@/constants/sound-effects';
+import { aForAppleCharacter } from '@/data/characters/aForApple';
+import { bForBearCharacter } from '@/data/characters/bForBear';
 import { LocalizedText } from '@/utils/speech';
+
+export interface LessonSpriteConfig {
+  /** Character config holding the spritesheet frames for this letter */
+  character: CharacterConfig;
+  /** Animation key shown while waiting for the user to answer */
+  idleAnimation: string;
+  /** Animation key played when the user gets the word correct before advancing */
+  rewardAnimation: string;
+  /** Optional audio asset played alongside the reward animation when answered correctly */
+  rewardAudio?: number;
+}
 
 export interface AlphabetLesson {
   letter: string;
@@ -7,6 +22,8 @@ export interface AlphabetLesson {
   rightSpeech: LocalizedText;
   hintSpeech: LocalizedText;
   expectedAudioKeywords: string[];
+  /** Optional per-letter sprite sheet shown in the left area on Play Alphabets */
+  rewardSprite?: LessonSpriteConfig;
 }
 
 export const alphabetLessons: AlphabetLesson[] = [
@@ -23,6 +40,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Perfect! A is for Apple.', bn: 'চমৎকার! A তে Apple!' },
     hintSpeech: { en: 'Say Apple', bn: 'Apple বলো' },
     expectedAudioKeywords: ['apple', 'a'],
+    rewardSprite: {
+      character: aForAppleCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_A_FOR_APPLE,
+    },
   },
   {
     letter: 'B',
@@ -37,6 +60,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Awesome! B is for Bear!', bn: 'চমৎকার! B তে Bear!' },
     hintSpeech: { en: 'Say Bear', bn: 'Bear বলো' },
     expectedAudioKeywords: ['bear', 'b'],
+    rewardSprite: {
+      character: bForBearCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_B_FOR_BEAR,
+    },
   },
   {
     letter: 'C',

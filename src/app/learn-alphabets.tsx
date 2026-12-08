@@ -1,37 +1,54 @@
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
-import SubjectCard from '@/components/SubjectCard';
-import {
-  BOOK_KNOW_YOUR_ALPHABET,
-  PENCIL_DRAW_YOUR_ALPHABET,
-  ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET,
-  STAR_SIGN_POEM_AND_LEARN,
-} from '@/constants/images';
-import { StaticColors } from '@/constants/theme';
+import HomeBackgroundWatermark from '@/components/HomeBackgroundWatermark';
+import { AppFonts, Colors, StaticColors, ThemeMode } from '@/constants/theme';
+import { alphabetLessons } from '@/data/alphabets';
+import { alphabetLessonsBn } from '@/data/alphabetsBn';
 import { LearningLanguage, useSettingsStore } from '@/store/settingsStore';
+import { adjustColor } from '@/utils/color';
 import { useTranslation } from '@/utils/i18n';
 import { triggerInteraction } from '@/utils/vibrationControl';
 
+const TILE_PALETTE = [
+  '#FF6B6B',
+  '#4ECDC4',
+  '#FFB300',
+  '#45B7D1',
+  '#9B5DE5',
+  '#00BBF9',
+  '#00C48C',
+  '#FF70A6',
+] as const;
+
+const COLUMNS = 3;
+const GRID_HORIZONTAL_PADDING = 20;
+const GRID_GAP = 14;
+
 export default function LearnAlphabetsScreen() {
+  const { width } = useWindowDimensions();
   const { t } = useTranslation();
   const { lang } = useLocalSearchParams<{ lang?: string }>();
-  const { learningLanguage, setLearningLanguage } = useSettingsStore();
+  const { learningLanguage, theme } = useSettingsStore();
+  const currentColors = Colors[theme];
 
   const language: LearningLanguage =
     lang === 'bengali' || lang === 'english' ? lang : learningLanguage;
+  const lessons = language === 'bengali' ? alphabetLessonsBn : alphabetLessons;
 
-  const handleLanguageChange = (nextLang: LearningLanguage) => {
-    setLearningLanguage(nextLang);
-    router.setParams({ lang: nextLang });
-  };
+  const tileSize = Math.floor(
+    (width - GRID_HORIZONTAL_PADDING * 2 - GRID_GAP * (COLUMNS - 1)) / COLUMNS,
+  );
+  const letterFontSize = Math.round(tileSize * 0.48);
 
   return (
-    <AvoidingViewScreenWrapper backgroundColor="#F7F7F7">
+    <AvoidingViewScreenWrapper backgroundColor={currentColors.background}>
+      <HomeBackgroundWatermark theme={theme} />
+
       {/* Header */}
       <View style={styles.header}>
         <Button3D
@@ -45,156 +62,103 @@ export default function LearnAlphabetsScreen() {
         >
           <Ionicons name="arrow-back" size={24} color="#000" />
         </Button3D>
-        <Text style={styles.headerTitle}>{t('learn_alphabets')}</Text>
+        <Text
+          style={[
+            styles.headerTitle,
+            { color: theme === ThemeMode.LIGHT ? StaticColors.BrownText : currentColors.text },
+          ]}
+        >
+          {t('learn_alphabets')}
+        </Text>
       </View>
 
-      {/* Language Toggle */}
-      <View style={styles.toggleContainer}>
-        <View style={styles.toggleWrapper}>
-          <TouchableOpacity
-            style={[styles.toggleButton, language === 'english' && styles.toggleButtonActive]}
-            onPress={() => handleLanguageChange('english')}
-          >
-            <Text style={[styles.toggleText, language === 'english' && styles.toggleTextActive]}>
-              English
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.toggleButton, language === 'bengali' && styles.toggleButtonActive]}
-            onPress={() => handleLanguageChange('bengali')}
-          >
-            <Text style={[styles.toggleText, language === 'bengali' && styles.toggleTextActive]}>
-              Bengali
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Cards ScrollView */}
+      {/* 3-per-row Letter Buttons */}
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <SubjectCard
-          title={language === 'english' ? t('learn_abcd') : t('learn_bengali_vowels')}
-          subtitle={
-            language === 'english' ? t('learn_your_letters') : t('learn_bengali_vowels_subtitle')
-          }
-          color="#9A8C10" // Olive Gold
-          imageSource={BOOK_KNOW_YOUR_ALPHABET}
-          onPress={() => router.push({ pathname: '/learn-abcd', params: { lang: language } })}
-        />
+        <View style={styles.grid}>
+          {lessons.map((lesson, idx) => {
+            const tileColor = TILE_PALETTE[idx % TILE_PALETTE.length];
+            const shadowColor = adjustColor(tileColor, 0.25);
 
-        <SubjectCard
-          title={language === 'english' ? t('alphabet_games') : t('bengali_alphabet_games')}
-          subtitle={
-            language === 'english'
-              ? t('play_and_match_letters')
-              : t('play_and_match_bengali_letters')
-          }
-          color="#0C7785" // Teal
-          imageSource={ROBOT_PLAY_GAMES_AND_LEARN_ALPHABET}
-          onPress={() => router.push({ pathname: '/games', params: { lang: language } })}
-        />
-
-        <SubjectCard
-          title={language === 'english' ? t('alphabet_poems') : t('bengali_alphabet_poems')}
-          subtitle={
-            language === 'english' ? t('sing_along_with_abcs') : t('sing_along_with_bengali_abcs')
-          }
-          color="#067851" // Green
-          imageSource={STAR_SIGN_POEM_AND_LEARN}
-          onPress={() => {}}
-        />
-
-        <SubjectCard
-          title={language === 'english' ? t('draw_and_practice') : t('draw_and_practice_bengali')}
-          subtitle={
-            language === 'english'
-              ? t('trace_and_color_letters')
-              : t('trace_and_color_bengali_letters')
-          }
-          color="#06485E" // Navy Blue
-          imageSource={PENCIL_DRAW_YOUR_ALPHABET}
-          onPress={() =>
-            router.push({ pathname: '/games/trace-letter', params: { lang: language } })
-          }
-        />
+            return (
+              <Button3D
+                key={`${language}-${lesson.letter}-${idx}`}
+                backgroundColor={tileColor}
+                shadowColor={shadowColor}
+                depth={6}
+                borderRadius={24}
+                onPress={triggerInteraction(
+                  () =>
+                    router.push({
+                      pathname: '/learn-abcd',
+                      params: { lang: language, index: String(idx) },
+                    }),
+                  'click',
+                )}
+                containerStyle={{ width: tileSize, height: tileSize }}
+                innerStyle={styles.tileInner}
+              >
+                <Text
+                  style={[
+                    styles.letterText,
+                    {
+                      fontSize: letterFontSize,
+                      lineHeight: Math.round(letterFontSize * 1.2),
+                    },
+                  ]}
+                >
+                  {lesson.letter}
+                </Text>
+              </Button3D>
+            );
+          })}
+        </View>
       </ScrollView>
     </AvoidingViewScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F7F7F7', // Very light grey off-white for the background
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 15,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#00D8FF', // Cyan background
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 15,
-    borderWidth: 2,
-    borderBottomWidth: 5,
-    borderColor: '#00B5D6',
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: StaticColors.BrownText, // Olive Gold
-  },
   backButtonContainer: {
     width: 40,
-    height: 44, // 40 + 4 depth
+    height: 44,
     marginRight: 15,
   },
   backButtonInner: {
     width: 40,
     height: 40,
   },
-  toggleContainer: {
-    paddingHorizontal: 20,
-    marginBottom: 15,
-    alignItems: 'center',
-  },
-  toggleWrapper: {
-    flexDirection: 'row',
-    backgroundColor: '#EAEAEA',
-    borderRadius: 25,
-    padding: 4,
-    width: '100%',
-  },
-  toggleButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 20,
-    alignItems: 'center',
-  },
-  toggleButtonActive: {
-    backgroundColor: '#FFD13B',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  toggleText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#666666',
-  },
-  toggleTextActive: {
-    color: '#8A6D00',
+  headerTitle: {
+    fontFamily: AppFonts.Mogra,
+    fontSize: 24,
   },
   scrollContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: GRID_HORIZONTAL_PADDING,
+    paddingTop: 6,
     paddingBottom: 40,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: GRID_GAP,
+  },
+  tileInner: {
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  letterText: {
+    fontFamily: AppFonts.Mogra,
+    color: '#FFFFFF',
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.22)',
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 4,
   },
 });

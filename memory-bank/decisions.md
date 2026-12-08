@@ -48,3 +48,10 @@
 - **Context**: `AudioPreloadManager` and `playerCache` keep `tap-sound.mp3` loaded in RAM permanently, yet tapping after a >3s idle pause produced silence while rapid taps worked. Inspection showed `tap-sound.mp3` is only `209 ms` long (`8` MP3 frames), and Android's Audio HAL/AudioFlinger suspends output after ~3s of silence—the ~150–250ms hardware wake-up swallowed the entire 209ms tap clip.
 - **Decision**: Added a 1-second zero-amplitude PCM WAV (`src/assets/audio/silence-keepalive.wav`) played as a foreground-only loop at `volume = 0.01` (`startAudioKeepAlive()` in `src/utils/audioControl.ts`), paused automatically on backgrounding (`AppState`) or when `soundEnabled` is `false`, with `interruptionMode: 'mixWithOthers'`.
 - **Consequences**: Android's audio mixer stays open in foreground with zero audible output so short UI tap sounds play cleanly even after long user pauses.
+
+## ADR-008: Per-Screen Landscape Orientation for Play Alphabets (`learn-abcd.tsx`)
+
+- **Date**: 2026-12-08
+- **Context**: `src/app/learn-abcd.tsx` displays illustrated 16:9 landscape scene backgrounds (`english-latters-background.webp` and `bengali-latters-background.webp`) and side-by-side bear + letter chalkboard controls, while the rest of the app runs in Portrait mode. With `app.json` `"orientation": "portrait"`, iOS native builds restrict runtime landscape rotation.
+- **Decision**: Installed `expo-screen-orientation@~57.0.3`, configured `app.json` `"orientation": "default"` with `expo-screen-orientation` (`initialOrientation: "PORTRAIT"`), locked `OrientationLock.PORTRAIT_UP` on app root mount in `src/app/_layout.tsx`, and used `useFocusEffect` inside `src/app/learn-abcd.tsx` to lock `OrientationLock.LANDSCAPE` while focused and restore `OrientationLock.PORTRAIT_UP` on blur/exit.
+- **Consequences**: Play Alphabets opens cleanly in full horizontal mode with edge-to-edge scene artwork and a bottom-row action bar while every other route stays strictly portrait.

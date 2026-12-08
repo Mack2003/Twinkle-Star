@@ -1,13 +1,6 @@
-import { LocalizedText } from '@/utils/speech';
+import { AlphabetLesson, LessonSpriteConfig } from '@/data/alphabets';
 
-export interface AlphabetLesson {
-  letter: string;
-  openingSpeech: LocalizedText;
-  wrongSpeech: LocalizedText;
-  rightSpeech: LocalizedText;
-  hintSpeech: LocalizedText;
-  expectedAudioKeywords: string[];
-}
+export type { AlphabetLesson, LessonSpriteConfig };
 
 export const alphabetLessonsBn: AlphabetLesson[] = [
   {

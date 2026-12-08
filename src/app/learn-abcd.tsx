@@ -1,32 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import Animated, {
+  BounceIn,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
-  BounceIn,
 } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AnimatedSprite from '@/components/AnimatedSprite';
-import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
 import PageLoader from '@/components/PageLoader';
 import {
+  BENGALI_LETTERS_BACKGROUND,
   BOOK_KNOW_YOUR_ALPHABET,
+  ENGLISH_LETTERS_BACKGROUND,
   SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE,
 } from '@/constants/images';
+import { SOUND_CHILDREN_YEAH_SOUND_ONWINE } from '@/constants/sound-effects';
 import { StaticColors } from '@/constants/theme';
-import { alphabetLessons } from '@/data/alphabets';
+import { alphabetLessons, LessonSpriteConfig } from '@/data/alphabets';
 import { alphabetLessonsBn } from '@/data/alphabetsBn';
 import { blueBearCharacter } from '@/data/characters/blueBear';
 import { useAnimatedSprite } from '@/hooks/useAnimatedSprite';
-import { playSoundEffect } from '@/utils/audioControl';
+import { useSettingsStore } from '@/store/settingsStore';
+import {
+  playSoundEffect,
+  preloadAudioAssets,
+  prepareSyncedAudioPlayback,
+  stopSoundEffect,
+  SyncedAudioSession,
+} from '@/utils/audioControl';
 import { useTranslation } from '@/utils/i18n';
 import { speakText, stopSpeaking } from '@/utils/speech';
 import {
@@ -36,20 +47,74 @@ import {
 } from '@/utils/speechRecognition';
 import { triggerInteraction } from '@/utils/vibrationControl';
 
+const DEFAULT_REWARD_SPRITE: LessonSpriteConfig = {
+  character: blueBearCharacter,
+  idleAnimation: 'idle',
+  rewardAnimation: 'markingLatterOnBoard',
+  rewardAudio: SOUND_CHILDREN_YEAH_SOUND_ONWINE,
+};
+
 export default function LearnAbcdScreen() {
+  const { width, height } = useWindowDimensions();
   const { spriteState, play } = useAnimatedSprite('idle');
   const { t } = useTranslation();
-  const { lang } = useLocalSearchParams();
-  const isBengaliLearning = lang === 'bengali';
+  const { lang, index } = useLocalSearchParams<{ lang?: string; index?: string }>();
+  const learningLanguage = useSettingsStore((s) => s.learningLanguage);
+
+  const isBengaliLearning =
+    lang === 'bengali' || (lang !== 'english' && learningLanguage === 'bengali');
+  const backgroundImage = isBengaliLearning
+    ? BENGALI_LETTERS_BACKGROUND
+    : ENGLISH_LETTERS_BACKGROUND;
   const currentAlphabetLessons = isBengaliLearning ? alphabetLessonsBn : alphabetLessons;
 
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const parsedStartIndex = index ? Number.parseInt(index, 10) : 0;
+  const initialIndex =
+    Number.isFinite(parsedStartIndex) &&
+    parsedStartIndex >= 0 &&
+    parsedStartIndex < currentAlphabetLessons.length
+      ? parsedStartIndex
+      : 0;
+
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isListening, setIsListening] = useState(false);
   const [hasAssetsLoaded, setHasAssetsLoaded] = useState(false);
+  const [isRewardActive, setIsRewardActive] = useState(false);
+  const [isRewardPlaying, setIsRewardPlaying] = useState(false);
   const isMounted = useRef(true);
 
   const currentLesson = currentAlphabetLessons[currentIndex % currentAlphabetLessons.length];
   const isFinished = currentIndex >= currentAlphabetLessons.length;
+
+  const activeRewardSprite = currentLesson.rewardSprite ?? DEFAULT_REWARD_SPRITE;
+  const activeRewardAudioRef = useRef<number | undefined>(activeRewardSprite.rewardAudio);
+
+  useEffect(() => {
+    activeRewardAudioRef.current = activeRewardSprite.rewardAudio;
+  }, [activeRewardSprite.rewardAudio]);
+  const { spriteState: rewardSpriteState, play: playReward } = useAnimatedSprite(
+    activeRewardSprite.idleAnimation,
+  );
+  const successTrackerRef = useRef<{
+    lessonIndex: number;
+    shrinkDone: boolean;
+    rewardAnimDone: boolean;
+    audioDone: boolean;
+    spriteReady: boolean;
+    audioSession: SyncedAudioSession | null;
+    startedPlayback: boolean;
+    advanced: boolean;
+  } | null>(null);
+
+  // Lock screen to horizontal/landscape while practicing alphabets and restore portrait on exit
+  useFocusEffect(
+    useCallback(() => {
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
+      return () => {
+        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+      };
+    }, []),
+  );
 
   useEffect(() => {
     if (isFinished) {
@@ -66,43 +131,217 @@ export default function LearnAbcdScreen() {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
+      successTrackerRef.current?.audioSession?.cancel();
+      successTrackerRef.current = null;
       stopSpeaking();
       stopListening();
+      if (activeRewardAudioRef.current !== undefined) {
+        stopSoundEffect(activeRewardAudioRef.current);
+      }
     };
   }, []);
 
-  // When the letter changes, start the TTS intro (only if assets are loaded)
   useEffect(() => {
-    if (!hasAssetsLoaded) return; // Wait for the loading screen to finish!
+    const rewardAudioAssets = Array.from(
+      new Set(
+        currentAlphabetLessons
+          .map((lesson) => lesson.rewardSprite?.rewardAudio)
+          .filter((audio): audio is number => typeof audio === 'number'),
+      ),
+    );
+    if (rewardAudioAssets.length > 0) {
+      void preloadAudioAssets(rewardAudioAssets);
+    }
+  }, [currentAlphabetLessons]);
 
-    // Make sure letter is fully visible with a bounce
-    letterScale.value = withSpring(1);
+  const advanceLetter = useCallback(() => {
+    successTrackerRef.current?.audioSession?.cancel();
+    successTrackerRef.current = null;
+    setIsRewardPlaying(false);
+    setIsRewardActive(false);
+    stopSpeaking();
+    if (activeRewardAudioRef.current !== undefined) {
+      stopSoundEffect(activeRewardAudioRef.current);
+    }
+    setCurrentIndex((prev) => prev + 1);
+  }, []);
 
-    // Play the bear's talking animation (optional, but nice)
-    play('markingLatterOnBoard', { loop: false }).playAfter('idle', { loop: true });
+  const tryAdvanceAfterReward = useCallback(
+    (lessonIndex: number) => {
+      const tracker = successTrackerRef.current;
+      if (
+        tracker &&
+        tracker.lessonIndex === lessonIndex &&
+        tracker.shrinkDone &&
+        tracker.rewardAnimDone &&
+        tracker.audioDone &&
+        !tracker.advanced &&
+        isMounted.current
+      ) {
+        tracker.advanced = true;
+        advanceLetter();
+      }
+    },
+    [advanceLetter],
+  );
 
-    // Speak the intro
-    speakText(currentLesson.openingSpeech, {
-      onDone: () => {
-        if (isMounted.current) {
-          handleStartListening();
+  const tryLaunchSyncedCelebration = useCallback((lessonIndex: number) => {
+    const tracker = successTrackerRef.current;
+    if (
+      !tracker ||
+      tracker.lessonIndex !== lessonIndex ||
+      tracker.startedPlayback ||
+      !tracker.spriteReady ||
+      !isMounted.current
+    ) {
+      return;
+    }
+
+    if (activeRewardAudioRef.current !== undefined && !tracker.audioSession) {
+      return;
+    }
+
+    tracker.startedPlayback = true;
+    setIsRewardPlaying(true);
+    tracker.audioSession?.start();
+  }, []);
+
+  const handleRewardTextureReady = useCallback(() => {
+    const tracker = successTrackerRef.current;
+    if (!tracker) return;
+    tracker.spriteReady = true;
+    tryLaunchSyncedCelebration(tracker.lessonIndex);
+  }, [tryLaunchSyncedCelebration]);
+
+  const markShrinkComplete = useCallback(
+    (lessonIndex: number) => {
+      const tracker = successTrackerRef.current;
+      if (tracker && tracker.lessonIndex === lessonIndex) {
+        tracker.shrinkDone = true;
+        tryAdvanceAfterReward(lessonIndex);
+      }
+    },
+    [tryAdvanceAfterReward],
+  );
+
+  const handleFailure = useCallback(() => {
+    speakText(currentLesson.wrongSpeech);
+  }, [currentLesson.wrongSpeech]);
+
+  const handleSuccess = useCallback(() => {
+    const hasCustomRewardAudio = currentLesson.rewardSprite?.rewardAudio !== undefined;
+    if (!hasCustomRewardAudio) {
+      speakText(currentLesson.rightSpeech);
+    }
+    triggerInteraction('win');
+
+    const lessonIndex = currentIndex;
+    const animConfig = activeRewardSprite.character.animations[activeRewardSprite.rewardAnimation];
+    const cols = animConfig?.columns ?? activeRewardSprite.character.defaultColumns;
+    const rows = animConfig?.rows ?? activeRewardSprite.character.defaultRows;
+    const startFrame = animConfig?.startFrame ?? 0;
+    const endFrame = animConfig?.endFrame ?? cols * rows - 1;
+    const frameCount = Math.max(1, endFrame - startFrame + 1);
+    const configuredFps = Math.max(0.5, animConfig?.fps ?? activeRewardSprite.character.defaultFps);
+    const targetTripDurationSec = frameCount / configuredFps;
+    const hasAudio = activeRewardSprite.rewardAudio !== undefined;
+
+    successTrackerRef.current?.audioSession?.cancel();
+    successTrackerRef.current = {
+      lessonIndex,
+      shrinkDone: false,
+      rewardAnimDone: false,
+      audioDone: !hasAudio,
+      spriteReady: false,
+      audioSession: null,
+      startedPlayback: false,
+      advanced: false,
+    };
+
+    // Mount the reward sprite paused on frame 0 while audio prepares so both start together
+    setIsRewardPlaying(false);
+    setIsRewardActive(true);
+    playReward(activeRewardSprite.rewardAnimation, {
+      loop: false,
+      fps: configuredFps,
+      onComplete: () => {
+        if (successTrackerRef.current?.lessonIndex === lessonIndex) {
+          successTrackerRef.current.rewardAnimDone = true;
+          tryAdvanceAfterReward(lessonIndex);
         }
       },
     });
-  }, [currentIndex, hasAssetsLoaded]);
 
-  const handleStartListening = async () => {
+    if (hasAudio && activeRewardSprite.rewardAudio !== undefined) {
+      void prepareSyncedAudioPlayback(activeRewardSprite.rewardAudio, targetTripDurationSec, () => {
+        if (successTrackerRef.current?.lessonIndex === lessonIndex) {
+          successTrackerRef.current.audioDone = true;
+          tryAdvanceAfterReward(lessonIndex);
+        }
+      }).then((session) => {
+        const tracker = successTrackerRef.current;
+        if (!tracker || tracker.lessonIndex !== lessonIndex || !isMounted.current) {
+          session.cancel();
+          return;
+        }
+
+        const effectiveFps =
+          session.effectiveDurationSec > 0
+            ? frameCount / session.effectiveDurationSec
+            : configuredFps;
+
+        if (Math.abs(effectiveFps - configuredFps) > 0.01) {
+          playReward(activeRewardSprite.rewardAnimation, {
+            loop: false,
+            fps: effectiveFps,
+            onComplete: () => {
+              if (successTrackerRef.current?.lessonIndex === lessonIndex) {
+                successTrackerRef.current.rewardAnimDone = true;
+                tryAdvanceAfterReward(lessonIndex);
+              }
+            },
+          });
+        }
+
+        tracker.audioSession = session;
+        tryLaunchSyncedCelebration(lessonIndex);
+      });
+    } else {
+      tryLaunchSyncedCelebration(lessonIndex);
+    }
+
+    letterScale.value = withTiming(0, { duration: 600 }, (finished) => {
+      if (finished) {
+        runOnJS(markShrinkComplete)(lessonIndex);
+      }
+    });
+  }, [
+    activeRewardSprite.character,
+    activeRewardSprite.rewardAnimation,
+    activeRewardSprite.rewardAudio,
+    currentIndex,
+    currentLesson.rewardSprite?.rewardAudio,
+    currentLesson.rightSpeech,
+    letterScale,
+    markShrinkComplete,
+    playReward,
+    tryAdvanceAfterReward,
+    tryLaunchSyncedCelebration,
+  ]);
+
+  const handleStartListening = useCallback(async () => {
     if (!isSpeechRecognitionSupported()) {
       return;
     }
 
     setIsListening(true);
-    triggerInteraction('info'); // Little buzz to let them know it's listening
+    triggerInteraction('info');
 
     try {
       const result = await listenForSpeech({
         expectedWords: currentLesson.expectedAudioKeywords,
         expectedLetter: currentLesson.letter,
+        lang: isBengaliLearning ? 'bn-IN' : 'en-US',
         cooldownMs: 3000,
       });
       const spokenText = result.toLowerCase();
@@ -122,373 +361,487 @@ export default function LearnAbcdScreen() {
       console.warn('Speech recognition failed or timed out', e);
       handleFailure();
     } finally {
-      setIsListening(false);
-    }
-  };
-
-  const handleFailure = () => {
-    speakText(currentLesson.wrongSpeech);
-  };
-
-  const handleSuccess = () => {
-    // Speak praise
-    speakText(currentLesson.rightSpeech);
-    triggerInteraction('win');
-
-    // Animate shrink away
-    letterScale.value = withTiming(0, { duration: 600 }, (finished) => {
-      if (finished) {
-        runOnJS(advanceLetter)();
+      if (isMounted.current) {
+        setIsListening(false);
       }
+    }
+  }, [
+    currentLesson.expectedAudioKeywords,
+    currentLesson.letter,
+    handleFailure,
+    handleSuccess,
+    isBengaliLearning,
+  ]);
+
+  // When the letter changes, start the TTS intro and ensure only the center bear animates
+  useEffect(() => {
+    if (!hasAssetsLoaded || isFinished) return;
+
+    letterScale.value = withSpring(1);
+    play('markingLatterOnBoard', { loop: false }).playAfter('idle', { loop: true });
+
+    speakText(currentLesson.openingSpeech, {
+      onDone: () => {
+        if (isMounted.current) {
+          void handleStartListening();
+        }
+      },
     });
-  };
+  }, [
+    currentIndex,
+    hasAssetsLoaded,
+    isFinished,
+    currentLesson.openingSpeech,
+    handleStartListening,
+    letterScale,
+    play,
+  ]);
 
-  const advanceLetter = useCallback(() => {
-    stopSpeaking();
-    setCurrentIndex((prev) => prev + 1);
-  }, []);
+  const animatedLetterStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: letterScale.value }],
+  }));
 
-  const animatedLetterStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ scale: letterScale.value }],
-    };
-  });
+  const usableWidth = Math.max(320, width - 20);
+  const bearWidth = 150;
+  const stageHeight = Math.max(145, Math.min(height * 0.46, 196));
+  const maxRightStageWidth = Math.max(170, Math.floor((usableWidth - bearWidth) / 2) - 16);
+  const chalkboardWidth = Math.min(maxRightStageWidth, 245);
+  const letterFontSize = Math.round(stageHeight * 0.48);
+  const smallLetterFontSize = Math.round(stageHeight * 0.33);
+
+  const rewardSpriteWidth = Math.round(width * 0.4);
+  const rewardAnimConfig =
+    activeRewardSprite.character.animations[activeRewardSprite.idleAnimation] ??
+    activeRewardSprite.character.animations[activeRewardSprite.rewardAnimation];
+  const baseRewardW =
+    rewardAnimConfig?.frameWidth ??
+    activeRewardSprite.character.defaultFrameWidth ??
+    activeRewardSprite.character.defaultDisplayWidth;
+  const baseRewardH =
+    rewardAnimConfig?.frameHeight ??
+    activeRewardSprite.character.defaultFrameHeight ??
+    activeRewardSprite.character.defaultDisplayHeight;
+  const rewardSpriteHeight = Math.round(rewardSpriteWidth * (baseRewardH / baseRewardW));
+
+  const loaderAssets = Array.from(
+    new Set([
+      SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE,
+      backgroundImage,
+      ...currentAlphabetLessons.flatMap((lesson) =>
+        lesson.rewardSprite
+          ? Object.values(lesson.rewardSprite.character.animations).map((anim) => anim.source)
+          : [],
+      ),
+    ]),
+  );
 
   return (
     <PageLoader
-      assets={[SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE]}
+      assets={loaderAssets}
       overlayImage={BOOK_KNOW_YOUR_ALPHABET}
       overlayText="Preparing the Chalkboard..."
-      onLoadComplete={() => setTimeout(() => setHasAssetsLoaded(true), 2000)}
+      onLoadComplete={() => setTimeout(() => setHasAssetsLoaded(true), 1200)}
     >
-      <AvoidingViewScreenWrapper backgroundColor="#F7F7F7">
-        {isFinished ? (
-          <View
-            style={[
-              styles.container,
-              { justifyContent: 'center', alignItems: 'center', padding: 20 },
-            ]}
-          >
-            <Animated.View entering={BounceIn.duration(1000)} style={{ alignItems: 'center' }}>
-              <Image
-                source={BOOK_KNOW_YOUR_ALPHABET}
-                style={{ width: 280, height: 280, marginBottom: 30 }}
-                contentFit="contain"
-              />
-              <Text
-                style={{
-                  fontFamily: 'LilitaOne',
-                  fontSize: 44,
-                  color: '#B58600',
-                  marginBottom: 10,
-                  textAlign: 'center',
-                }}
-              >
-                {t('you_did_it')}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 18,
-                  color: '#555',
-                  marginBottom: 40,
-                  textAlign: 'center',
-                  fontWeight: '500',
-                }}
-              >
-                {t('you_finished_the_entire_alphabet')}
-              </Text>
-              <Button3D
-                backgroundColor="#00D8FF"
-                shadowColor="#00B5D6"
-                depth={6}
-                borderRadius={30}
-                onPress={() => {
-                  triggerInteraction('click');
-                  router.back();
-                }}
-                containerStyle={{ width: 200, height: 60 }}
-                innerStyle={{ justifyContent: 'center', alignItems: 'center' }}
-              >
-                <Text style={styles.btnText}>{t('go_back')}</Text>
-              </Button3D>
-            </Animated.View>
-          </View>
-        ) : (
-          <>
-            {/* Header */}
-            <View style={styles.header}>
-              <Button3D
-                backgroundColor="#00D8FF"
-                shadowColor="#00B5D6"
-                depth={4}
-                borderRadius={20}
-                onPress={triggerInteraction(() => router.back(), 'click')}
-                containerStyle={styles.backButtonContainer}
-                innerStyle={styles.backButtonInner}
-              >
-                <Ionicons name="arrow-back" size={24} color="#000" />
-              </Button3D>
-              <Text style={styles.headerTitle}>{t('play_alphabets')}</Text>
-            </View>
+      <View style={styles.root}>
+        <Image source={backgroundImage} style={StyleSheet.absoluteFill} contentFit="cover" />
 
-            <ScrollView
-              contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={false}
+        <SafeAreaView style={styles.safeArea} edges={['top', 'right', 'bottom', 'left']}>
+          {/* Top Corner Back Button & Compact Pill */}
+          <View style={styles.topCornerRow}>
+            <Button3D
+              backgroundColor="#00D8FF"
+              shadowColor="#00B5D6"
+              depth={4}
+              borderRadius={22}
+              onPress={triggerInteraction(() => router.back(), 'click')}
+              containerStyle={styles.backButtonContainer}
+              innerStyle={styles.backButtonInner}
             >
-              {/* Top Section */}
-              <View style={styles.topSection}>
-                {/* Chalkboard Section */}
-                <View style={styles.chalkboardContainer}>
-                  <View style={styles.chalkboardGrid}>
-                    <Animated.Text style={[styles.chalkboardLetterBig, animatedLetterStyle]}>
-                      {currentLesson.letter.toUpperCase()}
-                    </Animated.Text>
-                    <Animated.Text style={[styles.chalkboardLetterSmall, animatedLetterStyle]}>
-                      {currentLesson.letter.toLowerCase()}
-                    </Animated.Text>
-                  </View>
-                </View>
+              <Ionicons name="arrow-back" size={24} color="#000" />
+            </Button3D>
 
-                {/* Video Character Section */}
-                <View style={styles.videoCharacterWrapper} pointerEvents="none">
-                  <AnimatedSprite character={blueBearCharacter} {...spriteState} />
-                </View>
-              </View>
-
-              {/* Main Interactive Card */}
-              <View style={styles.mainCard}>
-                <Animated.Text style={[styles.goldenLetter, animatedLetterStyle]}>
-                  {currentLesson.letter.toUpperCase()}
-                </Animated.Text>
-                <View style={styles.speakButtonContainer}>
-                  <Button3D
-                    backgroundColor={isListening ? '#FF3B30' : '#0C7785'} // Red if listening
-                    shadowColor={isListening ? '#C62828' : '#084E57'}
-                    depth={6}
-                    borderRadius={40}
-                    onPress={() => {
-                      triggerInteraction('click');
-                      stopSpeaking();
-                      handleStartListening(); // Manual override
-                    }}
-                    containerStyle={styles.speakCircleContainer}
-                    innerStyle={styles.speakCircleInner}
-                  >
-                    <Ionicons name="mic" size={40} color="#FFF" />
-                  </Button3D>
-                  <Text style={styles.speakText}>
-                    {isListening ? t('listening') : t('speak_now')}
+            {!isFinished && (
+              <View style={styles.headerPill}>
+                <Text style={styles.headerTitle}>{t('play_alphabets')}</Text>
+                <View style={styles.progressBadge}>
+                  <Text style={styles.progressText}>
+                    {currentIndex + 1} / {currentAlphabetLessons.length}
                   </Text>
                 </View>
               </View>
+            )}
+          </View>
 
-              {/* Action Buttons Row */}
-              <View style={styles.actionRow}>
+          {isFinished ? (
+            <View style={styles.finishedWrapper}>
+              <Animated.View entering={BounceIn.duration(900)} style={styles.finishedCard}>
+                <Image
+                  source={BOOK_KNOW_YOUR_ALPHABET}
+                  style={styles.finishedImage}
+                  contentFit="contain"
+                />
+                <View style={styles.finishedTextColumn}>
+                  <Text style={styles.finishedTitle}>{t('you_did_it')}</Text>
+                  <Text style={styles.finishedSubtitle}>
+                    {t('you_finished_the_entire_alphabet')}
+                  </Text>
+                  <Button3D
+                    backgroundColor="#00D8FF"
+                    shadowColor="#00B5D6"
+                    depth={6}
+                    borderRadius={30}
+                    onPress={() => {
+                      triggerInteraction('click');
+                      router.back();
+                    }}
+                    containerStyle={styles.goBackContainer}
+                    innerStyle={styles.goBackInner}
+                  >
+                    <Text style={styles.btnText}>{t('go_back')}</Text>
+                  </Button3D>
+                </View>
+              </Animated.View>
+            </View>
+          ) : (
+            <>
+              {/* Center Horizontal Stage: Bear Standing Above Hear Letter + Shrunk Board Shifted Right */}
+              <View style={styles.centerStage}>
+                <View style={styles.stageSideSpacer} />
+
+                <View style={[styles.bearWrapper, { width: bearWidth }]} pointerEvents="none">
+                  <AnimatedSprite
+                    character={blueBearCharacter}
+                    {...spriteState}
+                    playing={spriteState.playing && !isRewardActive}
+                  />
+                </View>
+
+                <View style={styles.rightBoardZone}>
+                  <View
+                    style={[
+                      styles.chalkboardContainer,
+                      { width: chalkboardWidth, height: stageHeight },
+                    ]}
+                  >
+                    <View style={styles.chalkboardGrid}>
+                      {isBengaliLearning ? (
+                        <Animated.Text
+                          style={[
+                            styles.chalkboardLetterBig,
+                            { fontSize: letterFontSize },
+                            animatedLetterStyle,
+                          ]}
+                        >
+                          {currentLesson.letter}
+                        </Animated.Text>
+                      ) : (
+                        <>
+                          <Animated.Text
+                            style={[
+                              styles.chalkboardLetterBig,
+                              { fontSize: letterFontSize },
+                              animatedLetterStyle,
+                            ]}
+                          >
+                            {currentLesson.letter.toUpperCase()}
+                          </Animated.Text>
+                          <Animated.Text
+                            style={[
+                              styles.chalkboardLetterSmall,
+                              { fontSize: smallLetterFontSize },
+                              animatedLetterStyle,
+                            ]}
+                          >
+                            {currentLesson.letter.toLowerCase()}
+                          </Animated.Text>
+                        </>
+                      )}
+                    </View>
+                  </View>
+                </View>
+              </View>
+
+              {/* Bottom Line Action Buttons */}
+              <View style={styles.bottomActionRow}>
+                <Button3D
+                  backgroundColor={isListening ? '#FF3B30' : '#0C7785'}
+                  shadowColor={isListening ? '#C62828' : '#084E57'}
+                  depth={6}
+                  borderRadius={28}
+                  onPress={() => {
+                    triggerInteraction('click');
+                    stopSpeaking();
+                    void handleStartListening();
+                  }}
+                  containerStyle={styles.bottomBtnContainer}
+                  innerStyle={styles.bottomBtnInner}
+                >
+                  <Ionicons name="mic" size={22} color="#FFF" style={styles.btnIcon} />
+                  <Text style={styles.speakBtnText} numberOfLines={1}>
+                    {isListening ? t('listening') : t('speak_now')}
+                  </Text>
+                </Button3D>
+
                 <Button3D
                   backgroundColor="#00E5FF"
                   shadowColor="#0097A7"
                   depth={6}
-                  borderRadius={30}
+                  borderRadius={28}
                   onPress={() => {
                     triggerInteraction('click');
                     speakText(currentLesson.hintSpeech);
                   }}
-                  containerStyle={styles.actionBtnContainerRightMargin}
-                  innerStyle={styles.actionBtnInner}
+                  containerStyle={styles.bottomBtnContainer}
+                  innerStyle={styles.bottomBtnInner}
                 >
-                  <Ionicons name="volume-high" size={24} color="#000" style={styles.btnIcon} />
-                  <Text style={styles.btnText}>{t('hear_letter')}</Text>
+                  <Ionicons name="volume-high" size={22} color="#000" style={styles.btnIcon} />
+                  <Text style={styles.btnText} numberOfLines={1}>
+                    {t('hear_letter')}
+                  </Text>
                 </Button3D>
 
                 <Button3D
                   backgroundColor="#FFD700"
                   shadowColor="#B39700"
                   depth={6}
-                  borderRadius={30}
+                  borderRadius={28}
                   onPress={() => {
                     triggerInteraction('click');
-                    // Trigger the animation manually as requested
                     letterScale.value = withTiming(0, { duration: 600 }, (finished) => {
                       if (finished) {
                         runOnJS(advanceLetter)();
                       }
                     });
                   }}
-                  containerStyle={styles.actionBtnContainerLeftMargin}
-                  innerStyle={styles.actionBtnInner}
+                  containerStyle={styles.bottomBtnContainer}
+                  innerStyle={styles.bottomBtnInner}
                 >
-                  <Ionicons name="arrow-forward" size={24} color="#000" style={styles.btnIcon} />
-                  <Text style={styles.btnText}>{t('next_letter')}</Text>
+                  <Ionicons name="arrow-forward" size={22} color="#000" style={styles.btnIcon} />
+                  <Text style={styles.btnText} numberOfLines={1}>
+                    {t('next_letter')}
+                  </Text>
                 </Button3D>
               </View>
-            </ScrollView>
-          </>
+            </>
+          )}
+        </SafeAreaView>
+
+        {/* Left-Side Per-Letter Reward Sprite: mounted and animated ONLY on correct pronunciation */}
+        {!isFinished && isRewardActive && (
+          <View style={[StyleSheet.absoluteFill, styles.leftRewardOverlay]} pointerEvents="none">
+            <AnimatedSprite
+              character={activeRewardSprite.character}
+              displayWidth={rewardSpriteWidth}
+              displayHeight={rewardSpriteHeight}
+              {...rewardSpriteState}
+              playing={rewardSpriteState.playing && isRewardPlaying}
+              onReady={handleRewardTextureReady}
+            />
+          </View>
         )}
-      </AvoidingViewScreenWrapper>
+      </View>
     </PageLoader>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    backgroundColor: '#F7F7F7',
+    backgroundColor: '#E8F6E8',
   },
-  header: {
+  leftRewardOverlay: {
+    zIndex: 50,
+    elevation: 20,
+    justifyContent: 'flex-end',
+    alignItems: 'flex-start',
+  },
+  safeArea: {
+    flex: 1,
+    paddingHorizontal: 10,
+    paddingTop: 4,
+    paddingBottom: 10,
+    justifyContent: 'space-between',
+  },
+  topCornerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 15,
+    justifyContent: 'flex-start',
+    marginLeft: -2,
+    marginTop: -2,
   },
   backButtonContainer: {
     width: 40,
-    height: 44, // 40 + 4 depth
-    marginRight: 15,
+    height: 44,
+    marginRight: 8,
   },
   backButtonInner: {
     width: 40,
     height: 40,
   },
+  headerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    gap: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
   headerTitle: {
-    fontSize: 22,
+    fontSize: 16,
     fontWeight: 'bold',
     color: StaticColors.BrownText,
   },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 40,
+  progressBadge: {
+    backgroundColor: '#FFE89E',
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+    borderRadius: 12,
   },
-
-  // Top Section
-  topSection: {
-    position: 'relative',
-    marginBottom: 20, // Provides the space between blackboard and main card
+  progressText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#7A5700',
   },
-  videoCharacterWrapper: {
-    position: 'absolute',
-    left: -20, // Touches the absolute left edge of the screen (negating 20px padding)
-    top: 60, // Touches the top of the blackboard
-    bottom: 0, // Reaches through the 20px marginBottom to touch the main card
-    width: 150, // Width for the character
-    zIndex: 10,
+  centerStage: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
   },
-  videoStyle: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: 'transparent',
+  stageSideSpacer: {
+    flex: 1,
   },
-
-  // Chalkboard
+  bearWrapper: {
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    marginBottom: -8,
+    zIndex: 2,
+  },
+  rightBoardZone: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    alignItems: 'flex-start',
+    paddingLeft: 8,
+    paddingBottom: 10,
+  },
   chalkboardContainer: {
-    backgroundColor: '#3E2723', // Dark brown border
+    backgroundColor: '#3E2723',
     borderRadius: 24,
     padding: 8,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 4,
-    height: 180, // Restored original fixed height
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 6,
   },
   chalkboardGrid: {
-    backgroundColor: '#1E3B32', // Dark green chalkboard
+    backgroundColor: '#1E3B32',
     borderRadius: 16,
-    flex: 1, // Fill the container height
+    flex: 1,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.14)',
+    paddingHorizontal: 16,
   },
   chalkboardLetterBig: {
-    fontSize: 100,
     fontWeight: 'bold',
-    color: '#FFF',
-    marginRight: 15,
-    textShadowColor: 'rgba(255,255,255,0.4)',
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(255,255,255,0.38)',
     textShadowOffset: { width: 0, height: 4 },
     textShadowRadius: 10,
   },
   chalkboardLetterSmall: {
-    fontSize: 60,
     fontWeight: 'bold',
-    color: '#FFF',
-    marginTop: 40,
-    textShadowColor: 'rgba(255,255,255,0.4)',
-    textShadowOffset: { width: 0, height: 4 },
-    textShadowRadius: 10,
+    color: '#FFF6D6',
+    marginLeft: 14,
+    marginTop: 18,
+    textShadowColor: 'rgba(255,255,255,0.32)',
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 8,
   },
-
-  // Main Card
-  mainCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 30,
-    padding: 30,
-    alignItems: 'center',
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  goldenLetter: {
-    fontFamily: 'LilitaOne',
-    fontSize: 120,
-    color: '#B58600', // Golden/Brown
-    textShadowColor: 'rgba(181, 134, 0, 0.3)',
-    textShadowOffset: { width: 0, height: 4 },
-    textShadowRadius: 5,
-    marginBottom: 10,
-  },
-  subtitleText: {
-    fontSize: 16,
-    color: '#555',
-    marginBottom: 40,
-    fontWeight: '500',
-  },
-  speakButtonContainer: {
-    alignItems: 'center',
-  },
-  speakCircleContainer: {
-    width: 80,
-    height: 86, // 80 + 6 depth
-    marginBottom: 10,
-  },
-  speakCircleInner: {
-    width: 80,
-    height: 80,
-  },
-  speakText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#0C7785',
-  },
-
-  // Action Row
-  actionRow: {
+  bottomActionRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    paddingHorizontal: 12,
   },
-  actionBtnContainerRightMargin: {
+  bottomBtnContainer: {
     flex: 1,
-    height: 60, // 54 inner height + 6 depth
-    marginRight: 10,
+    maxWidth: 220,
+    height: 58,
   },
-  actionBtnContainerLeftMargin: {
-    flex: 1,
-    height: 60,
-    marginLeft: 10,
-  },
-  actionBtnInner: {
+  bottomBtnInner: {
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
   },
   btnIcon: {
     marginRight: 8,
   },
   btnText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: 'bold',
     color: '#000',
+  },
+  speakBtnText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  finishedWrapper: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  finishedCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderRadius: 28,
+    padding: 20,
+    gap: 24,
+    maxWidth: 620,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  finishedImage: {
+    width: 150,
+    height: 150,
+  },
+  finishedTextColumn: {
+    alignItems: 'flex-start',
+    maxWidth: 320,
+  },
+  finishedTitle: {
+    fontFamily: 'LilitaOne',
+    fontSize: 34,
+    color: '#B58600',
+    marginBottom: 6,
+  },
+  finishedSubtitle: {
+    fontSize: 15,
+    color: '#444',
+    fontWeight: '500',
+    marginBottom: 18,
+  },
+  goBackContainer: {
+    width: 170,
+    height: 56,
+  },
+  goBackInner: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

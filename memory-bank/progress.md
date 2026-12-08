@@ -13,8 +13,8 @@
   - Full-width `1:1` gradient `MenuCard`s with language-reactive cow (alphabets) and bear (numbers) artwork.
   - Weekly Star Progress visual indicator (static placeholder `12 / 20`).
 - **Alphabet Learning Module**:
-  - `src/app/learn-alphabets.tsx` (English / Bengali toggle synced with `learningLanguage` & route params).
-  - `src/app/learn-abcd.tsx` (interactive letter lessons with animated bear sprite, TTS, and speech recognition).
+  - `src/app/learn-alphabets.tsx` (3-per-row animated `Button3D` letter grid in `AppFonts.Mogra` reacting to `learningLanguage` without top toggle).
+  - `src/app/learn-abcd.tsx` (horizontal landscape letter lessons with `ENGLISH_LETTERS_BACKGROUND` / `BENGALI_LETTERS_BACKGROUND`, bottom-line controls, center bear above `Hear Letter`, shrunk chalkboard shifted right, and a lazy `40%`-width left-side `LessonSpriteConfig` reward sprite + audio overlay playing only on correct pronunciation — Letter `A` wired to `aForAppleCharacter` + `SOUND_A_FOR_APPLE`, Letter `B` wired to `bForBearCharacter` + `SOUND_B_FOR_BEAR`).
 - **Mini-Games & Playgrounds**:
   - `src/app/games/index.tsx` (Mini Games menu).
   - `src/app/games/physics-word-builder.tsx` (Matter.js physics word building).

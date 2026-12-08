@@ -4,6 +4,8 @@ import { Asset } from 'expo-asset';
 import { AudioPlayer, createAudioPlayer, preload, setAudioModeAsync } from 'expo-audio';
 
 import {
+  SOUND_A_FOR_APPLE,
+  SOUND_B_FOR_BEAR,
   SOUND_CHILDREN_YEAH_SOUND_ONWINE,
   SOUND_SILENCE_KEEPALIVE,
   SOUND_TAP,
@@ -297,6 +299,8 @@ export function getCalibratedSfxVolume(sourceKey?: string | any): number {
     calibration = ASSET_GAIN_CALIBRATION[sourceKey];
   } else if (sourceKey === SOUND_CHILDREN_YEAH_SOUND_ONWINE) {
     calibration = ASSET_GAIN_CALIBRATION.win;
+  } else if (sourceKey === SOUND_A_FOR_APPLE || sourceKey === SOUND_B_FOR_BEAR) {
+    calibration = 0.85;
   } else if (sourceKey === SOUND_TAP) {
     calibration = ASSET_GAIN_CALIBRATION.tap;
   }
@@ -355,5 +359,160 @@ export function playSoundEffect(source: DefaultSoundEffect | any, force: boolean
       '[audioControl] Failed to execute the given sound effect. Ensure the file is an executable sound format.',
       e,
     );
+  }
+}
+
+/**
+ * Stops and rewinds a previously played sound effect immediately if it is loaded in cache.
+ */
+export function stopSoundEffect(source: DefaultSoundEffect | any): void {
+  let resolvedSource = source;
+  if (typeof source === 'string' && defaultSounds[source as DefaultSoundEffect] !== undefined) {
+    resolvedSource = defaultSounds[source as DefaultSoundEffect];
+  }
+  if (!resolvedSource) return;
+
+  const player = playerCache[resolvedSource];
+  if (!player) return;
+
+  restartingPlayers.add(player);
+  try {
+    player.pause();
+    player.setPlaybackRate(1.0);
+    void player.seekTo(0).catch(() => {});
+  } catch {
+    // Ignore stop errors
+  } finally {
+    restartingPlayers.delete(player);
+  }
+}
+
+export interface SyncedAudioSession {
+  /** Final synchronized trip duration in seconds */
+  effectiveDurationSec: number;
+  /** Starts pre-positioned audio playback synchronously alongside the visual animation */
+  start: () => void;
+  /** Stops and cleans up listeners/timers if skipped or unmounted early */
+  cancel: () => void;
+}
+
+/**
+ * Prepares a sound/voice asset ahead of playback, stretches or compresses its playback rate
+ * (within native pitch-corrected limits) to match `targetDurationSec` for a single trip,
+ * and returns a synchronous `start()` handle so audio and sprite animations launch together.
+ */
+export async function prepareSyncedAudioPlayback(
+  source: DefaultSoundEffect | any,
+  targetDurationSec: number,
+  onFinish?: () => void,
+): Promise<SyncedAudioSession> {
+  const { soundEnabled } = useSettingsStore.getState();
+
+  let resolvedSource = source;
+  const soundKey = typeof source === 'string' ? source : undefined;
+  if (typeof source === 'string' && defaultSounds[source as DefaultSoundEffect] !== undefined) {
+    resolvedSource = defaultSounds[source as DefaultSoundEffect];
+  }
+
+  if (!soundEnabled || !resolvedSource) {
+    return {
+      effectiveDurationSec: targetDurationSec,
+      start: () => {
+        onFinish?.();
+      },
+      cancel: () => {},
+    };
+  }
+
+  try {
+    await initAudioMode();
+    const player = getOrCreatePlayer(resolvedSource);
+    await waitForPlayerLoaded(player, 3000);
+
+    restartingPlayers.add(player);
+    try {
+      player.pause();
+      await player.seekTo(0);
+    } catch {
+      // Proceed even if seekTo throws on an edge frame
+    } finally {
+      restartingPlayers.delete(player);
+    }
+
+    const rawDurationSec =
+      Number.isFinite(player.duration) && player.duration > 0 ? player.duration : targetDurationSec;
+    const rawRate = targetDurationSec > 0 ? rawDurationSec / targetDurationSec : 1.0;
+    const clampedRate = Math.max(0.25, Math.min(2.0, rawRate));
+    const effectiveDurationSec = clampedRate > 0 ? rawDurationSec / clampedRate : targetDurationSec;
+
+    player.shouldCorrectPitch = true;
+    player.setPlaybackRate(clampedRate, 'high');
+    player.muted = false;
+    player.volume = getCalibratedSfxVolume(soundKey || resolvedSource);
+
+    let settled = false;
+    let subscription: { remove: () => void } | null = null;
+    let safetyTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const cleanup = () => {
+      if (safetyTimer) {
+        clearTimeout(safetyTimer);
+        safetyTimer = null;
+      }
+      if (subscription) {
+        subscription.remove();
+        subscription = null;
+      }
+    };
+
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      try {
+        player.setPlaybackRate(1.0);
+      } catch {
+        // Ignore rate restore error
+      }
+      onFinish?.();
+    };
+
+    return {
+      effectiveDurationSec,
+      start: () => {
+        if (settled) return;
+        subscription = player.addListener('playbackStatusUpdate', (status) => {
+          if (status.didJustFinish) {
+            finish();
+          }
+        });
+        safetyTimer = setTimeout(finish, Math.round(effectiveDurationSec * 1000) + 1200);
+        player.play();
+      },
+      cancel: () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        restartingPlayers.add(player);
+        try {
+          player.pause();
+          player.setPlaybackRate(1.0);
+          void player.seekTo(0).catch(() => {});
+        } catch {
+          // Ignore cancel errors
+        } finally {
+          restartingPlayers.delete(player);
+        }
+      },
+    };
+  } catch (e) {
+    console.warn('[audioControl] Failed to prepare synced audio playback:', e);
+    return {
+      effectiveDurationSec: targetDurationSec,
+      start: () => {
+        onFinish?.();
+      },
+      cancel: () => {},
+    };
   }
 }
