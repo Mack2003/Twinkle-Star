@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Twinkle_Star",
+    "name": "Twinkle Star",
     "slug": "Twinkle_Star",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -56,6 +56,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "9ce06f8f-9172-4417-b71f-00109f2a7b7c"
+      }
     }
   }
 }

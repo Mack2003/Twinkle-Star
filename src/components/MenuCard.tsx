@@ -2,6 +2,7 @@ import { ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import Button3D from '@/components/Button3D';
 import { adjustColor } from '@/utils/color';
@@ -16,7 +17,7 @@ interface MenuCardProps {
 }
 
 export default function MenuCard({ title, subtitle, color, imageSource, onPress }: MenuCardProps) {
-  const shadowColor = adjustColor(color, -0.2); // make it slightly darker for shadow
+  const shadowColor = adjustColor(color, 0.25);
 
   return (
     <Button3D
@@ -24,20 +25,33 @@ export default function MenuCard({ title, subtitle, color, imageSource, onPress 
       backgroundColor={color}
       shadowColor={shadowColor}
       depth={6}
-      borderRadius={30}
+      borderRadius={28}
       containerStyle={styles.cardContainer}
       innerStyle={styles.cardInner}
     >
-      <View style={styles.imageContainer}>
+      <View style={styles.imageWrapper}>
         <Image source={imageSource} style={styles.image} contentFit="cover" />
+        <LinearGradient
+          colors={[
+            'transparent',
+            'rgba(0, 0, 0, 0.28)',
+            'rgba(0, 0, 0, 0.68)',
+            'rgba(0, 0, 0, 0.88)',
+          ]}
+          locations={[0, 0.35, 0.72, 1]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={styles.gradientOverlay}
+        >
+          <View style={styles.textContainer}>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.subtitle} numberOfLines={2}>
+              {subtitle}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={24} color="#FFF" style={styles.icon} />
+        </LinearGradient>
       </View>
-      <View style={styles.textContainer}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle} numberOfLines={2}>
-          {subtitle}
-        </Text>
-      </View>
-      <Ionicons name="chevron-forward" size={24} color="#FFF" style={styles.icon} />
     </Button3D>
   );
 }
@@ -45,47 +59,58 @@ export default function MenuCard({ title, subtitle, color, imageSource, onPress 
 const styles = StyleSheet.create({
   cardContainer: {
     width: '100%',
-    height: 90,
-    marginVertical: 5,
+    aspectRatio: 1,
+    marginVertical: 8,
   },
   cardInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 15,
-  },
-  imageContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#FFF',
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 6,
     overflow: 'hidden',
-    marginRight: 15,
-    borderWidth: 2,
-    borderColor: '#FFF',
+  },
+  imageWrapper: {
+    flex: 1,
+    width: '100%',
+    borderRadius: 22,
+    overflow: 'hidden',
+    position: 'relative',
   },
   image: {
     width: '100%',
     height: '100%',
   },
+  gradientOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: 64,
+    paddingBottom: 18,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
   textContainer: {
     flex: 1,
-    justifyContent: 'center',
+    marginRight: 10,
   },
   title: {
-    fontSize: 18,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#FFF',
     marginBottom: 4,
+    textShadowColor: 'rgba(0, 0, 0, 0.45)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   subtitle: {
     fontSize: 14,
-    color: '#FFF',
-    opacity: 0.9,
+    color: 'rgba(255, 255, 255, 0.92)',
+    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   icon: {
-    marginLeft: 10,
-    opacity: 0.8,
+    marginBottom: 4,
+    opacity: 0.9,
   },
 });

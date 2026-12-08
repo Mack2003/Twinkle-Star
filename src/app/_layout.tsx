@@ -1,11 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated';
 
-import { initAudioMode } from '@/utils/audioControl';
+import { CRITICAL_STARTUP_FONTS } from '@/constants/startupAssets';
+import {
+  preloadHighPriorityStartupAssets,
+  warmDeferredBackgroundAssets,
+} from '@/utils/startupLoader';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -15,29 +19,38 @@ configureReanimatedLogger({
   strict: false,
 });
 
-// Initialize global audio session for games (non-ducking, mix-with-others)
-initAudioMode();
-
-// Prevent the splash screen from auto-hiding before asset loading is complete.
+// Prevent the splash screen from auto-hiding until every high-priority asset is loaded.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
-    LilitaOne: require('@assets/fonts/LilitaOne-Regular.ttf'),
-    // Uncomment these below once you download them into your fonts folder:
-    // Poppins: require("@assets/fonts/Poppins-Regular.ttf"),
-    // PoppinsBold: require("@assets/fonts/Poppins-Bold.ttf"),
-  });
+  const [fontsLoaded, fontError] = useFonts(CRITICAL_STARTUP_FONTS);
+  const [assetsReady, setAssetsReady] = useState(false);
 
   useEffect(() => {
-    if (loaded || error) {
-      // Hide the splash screen once fonts are loaded
-      SplashScreen.hideAsync();
-    }
-  }, [loaded, error]);
+    let isMounted = true;
 
-  if (!loaded && !error) {
-    return null; // Wait for fonts to load
+    preloadHighPriorityStartupAssets().finally(() => {
+      if (isMounted) {
+        setAssetsReady(true);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const appIsReady = (fontsLoaded || Boolean(fontError)) && assetsReady;
+
+  useEffect(() => {
+    if (appIsReady) {
+      SplashScreen.hideAsync();
+      void warmDeferredBackgroundAssets();
+    }
+  }, [appIsReady]);
+
+  if (!appIsReady) {
+    return null;
   }
 
   return (

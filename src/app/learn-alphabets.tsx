@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import Button3D from '@/components/Button3D';
@@ -14,12 +13,22 @@ import {
   STAR_SIGN_POEM_AND_LEARN,
 } from '@/constants/images';
 import { StaticColors } from '@/constants/theme';
+import { LearningLanguage, useSettingsStore } from '@/store/settingsStore';
 import { useTranslation } from '@/utils/i18n';
 import { triggerInteraction } from '@/utils/vibrationControl';
 
 export default function LearnAlphabetsScreen() {
   const { t } = useTranslation();
-  const [language, setLanguage] = useState<'english' | 'bengali'>('english');
+  const { lang } = useLocalSearchParams<{ lang?: string }>();
+  const { learningLanguage, setLearningLanguage } = useSettingsStore();
+
+  const language: LearningLanguage =
+    lang === 'bengali' || lang === 'english' ? lang : learningLanguage;
+
+  const handleLanguageChange = (nextLang: LearningLanguage) => {
+    setLearningLanguage(nextLang);
+    router.setParams({ lang: nextLang });
+  };
 
   return (
     <AvoidingViewScreenWrapper backgroundColor="#F7F7F7">
@@ -44,7 +53,7 @@ export default function LearnAlphabetsScreen() {
         <View style={styles.toggleWrapper}>
           <TouchableOpacity
             style={[styles.toggleButton, language === 'english' && styles.toggleButtonActive]}
-            onPress={() => setLanguage('english')}
+            onPress={() => handleLanguageChange('english')}
           >
             <Text style={[styles.toggleText, language === 'english' && styles.toggleTextActive]}>
               English
@@ -52,7 +61,7 @@ export default function LearnAlphabetsScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.toggleButton, language === 'bengali' && styles.toggleButtonActive]}
-            onPress={() => setLanguage('bengali')}
+            onPress={() => handleLanguageChange('bengali')}
           >
             <Text style={[styles.toggleText, language === 'bengali' && styles.toggleTextActive]}>
               Bengali

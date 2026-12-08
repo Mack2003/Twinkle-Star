@@ -7,6 +7,7 @@ interface Button3DProps {
   shadowColor: string;
   depth?: number;
   borderRadius?: number;
+  disabled?: boolean;
   children: React.ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
   innerStyle?: StyleProp<ViewStyle>;
@@ -18,6 +19,7 @@ export default function Button3D({
   shadowColor,
   depth = 6,
   borderRadius = 30,
+  disabled = false,
   children,
   containerStyle,
   innerStyle,
@@ -25,6 +27,7 @@ export default function Button3D({
   const animatedValue = useRef(new Animated.Value(0)).current;
 
   const handlePressIn = () => {
+    if (disabled) return;
     Animated.timing(animatedValue, {
       toValue: depth,
       duration: 50,
@@ -33,6 +36,7 @@ export default function Button3D({
   };
 
   const handlePressOut = () => {
+    if (disabled) return;
     Animated.timing(animatedValue, {
       toValue: 0,
       duration: 50,
@@ -42,6 +46,7 @@ export default function Button3D({
 
   return (
     <Pressable
+      disabled={disabled}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       onPress={onPress}

@@ -18,6 +18,8 @@ export interface PlayOptions {
   loop?: boolean;
   /** Override the frames per second for this specific playback */
   fps?: number;
+  /** Callback invoked when a non-looping animation completes */
+  onComplete?: () => void;
 }
 
 interface QueuedAnimation {
@@ -38,10 +40,18 @@ export function useAnimatedSprite(initialAnimation: string, initialOptions?: Pla
   });
 
   const queueRef = useRef<QueuedAnimation[]>([]);
+  const currentOnCompleteRef = useRef<(() => void) | undefined>(initialOptions?.onComplete);
 
   const onAnimationEnd = useCallback(() => {
+    const completedCallback = currentOnCompleteRef.current;
+    currentOnCompleteRef.current = undefined;
+    if (completedCallback) {
+      completedCallback();
+    }
+
     if (queueRef.current.length > 0) {
       const next = queueRef.current.shift()!;
+      currentOnCompleteRef.current = next.options?.onComplete;
       setState({
         animation: next.animation,
         loopOverride: next.options?.loop,
@@ -59,6 +69,7 @@ export function useAnimatedSprite(initialAnimation: string, initialOptions?: Pla
   const play = useCallback((animation: string, options?: PlayOptions): PlayChain => {
     // Immediate interrupt: clear any existing queue
     queueRef.current = [];
+    currentOnCompleteRef.current = options?.onComplete;
 
     setState({
       animation,

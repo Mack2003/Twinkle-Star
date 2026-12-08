@@ -1,0 +1,43 @@
+# Architectural Decision Records (ADRs)
+
+## ADR-001: Separate `learningLanguage` from `motherTongue`
+
+- **Date**: 2026-12-07
+- **Context**: `userStore.motherTongue` (`'en' | 'bn'`) drives UI translations (`useTranslation()`). Users need to toggle which language's curriculum they are learning (e.g., a Bengali-speaking child learning English alphabets, or an English-speaking child learning Bengali numbers) without changing the app's UI language.
+- **Decision**: Added persisted `learningLanguage: 'english' | 'bengali'` to `useSettingsStore` (`src/store/settingsStore.ts`), controlled by `LearningLanguageToggle` on Home and synced with `learn-alphabets.tsx` (`lang` route param + store).
+- **Consequences**: Home artwork (cow/bear variants) and downstream curriculum screens react immediately to `learningLanguage` while `motherTongue` remains strictly for UI localization.
+
+## ADR-002: WebP-First Image Assets in `src/assets/images/`
+
+- **Date**: 2026-12-07
+- **Context**: 17 `.jpg`/`.png` assets in `src/assets/images/` totaled `15.80 MB`, inflating bundle size.
+- **Decision**: Converted all images in `src/assets/images/` to `.webp` (Pillow `quality=90, alpha_quality=100, method=6`), removed originals, and verified `expo/metro-config` includes `webp` by default.
+- **Consequences**: Total image footprint dropped to `1.41 MB` (`91.1%` saved) while preserving transparency and crispness for `expo-image` and Skia `useImage`.
+
+## ADR-003: Full-Width 1:1 Gradient `MenuCard` Layout
+
+- **Date**: 2026-12-07
+- **Context**: Horizontal `90px` menu rows undersold the `1024×1024` character illustrations on the Home screen.
+- **Decision**: Redesigned `MenuCard` (`src/components/MenuCard.tsx`) as a full-width `aspectRatio: 1` card inside `Button3D` (`depth={6}`, `6px` colored frame, `adjustColor(color, 0.25)` shadow) with full-bleed `expo-image` and a bottom `expo-linear-gradient` overlay fading upward to transparent.
+- **Consequences**: Artwork takes center stage with reliable white-text legibility across both bright and dark illustrations.
+
+## ADR-004: White-Track Sliding `LearningLanguageToggle` & Background Watermarks
+
+- **Date**: 2026-12-07
+- **Context**: Replaced the static "Ready for Fun?" banner on Home with a playful background watermark layer and an image-based language switcher (`abc-latter-image.webp` / `bengali-latter-image.webp`, both transparent).
+- **Decision**: Used a solid `#FFFFFF` track for crisp rendering of transparent letter art, a Reanimated `withSpring` sliding rounded-button active indicator (`#E6F4FE` with `#0099FF` 3D border), and `HomeBackgroundWatermark` behind screen content.
+- **Consequences**: High visual polish on both Light and Dark themes without blocking touch targets (`pointerEvents="none"` on watermarks).
+
+## ADR-005: Priority-Tiered Startup Asset Preloading & Warmed SFX Pool
+
+- **Date**: 2026-12-07
+- **Context**: First 1–2 UI taps after launch had missing/delayed tap SFX because `createAudioPlayer` ran lazily/unawaited alongside `initAudioMode()`, `seekTo(0)` raced `play()`, and critical first-screen images/SFX had no splash-gated preload manifest.
+- **Decision**: Introduced `src/constants/startupAssets.ts` (`CRITICAL_STARTUP_*` vs `HIGH_PRIORITY_BACKGROUND_IMAGES`) and `src/utils/startupLoader.ts` (`preloadCriticalStartupAssets` with a 5s timeout guard before `SplashScreen.hideAsync()`, plus `warmBackgroundAssets()` afterward). Upgraded `src/utils/audioControl.ts` to await `initAudioMode()`, unpack via `Asset.loadAsync`, call `expo-audio` `preload()`, warm cached `AudioPlayer`s with `keepAudioSessionActive: true` until `isLoaded`, rewind on `didJustFinish`, and take a synchronous `play()` fast path when parked at `0`.
+- **Consequences**: First-paint images, fonts, and tap/win SFX are ready before user interaction; future high-priority assets only require adding a constant to `startupAssets.ts`.
+
+## ADR-006: Global `'Mogra'` Font & Baby-Cow Sprite-Driven Welcome Screen
+
+- **Date**: 2026-12-08
+- **Context**: Needed a light, kid-friendly welcome screen matching Twinkle Star's theme colors, global `'Mogra'` typography, and an animated `baby-cow` sprite sequence (`leaning` -> `idle`, then locking clicks to play `gettingup` before navigating on Save & Continue).
+- **Decision**: Installed `@expo-google-fonts/mogra`, registered `Mogra`/`Mogra_400Regular` in `CRITICAL_STARTUP_FONTS` + `AppFonts` + `src/theme/typography.ts`, mapped `src/assets/sprites/baby-cow.webp` in `src/data/characters/babyCow.ts`, extended `useAnimatedSprite` with `onComplete`, added `disabled` to `Button3D`, and redesigned `src/app/index.tsx` with `WelcomeBackgroundWatermark`.
+- **Consequences**: `'Mogra'` is available everywhere via `fontFamily: 'Mogra'` or `AppFonts.Mogra`, and submission lock prevents duplicate taps during the exit animation.

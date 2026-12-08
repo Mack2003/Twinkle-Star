@@ -5,11 +5,15 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
+import HomeBackgroundWatermark from '@/components/HomeBackgroundWatermark';
+import LearningLanguageToggle from '@/components/LearningLanguageToggle';
 import MenuCard from '@/components/MenuCard';
 import {
   BACKGROUNDIMAGE_FOREST_DARK,
   CARTOON_BABBYCOW_LEARN_ALPHABET,
+  CARTOON_BABBYCOW_LEARN_ALPHABET_BENGALI,
   CARTOON_TADDYBARE_LEARN_NUMBERS,
+  CARTOON_TADDYBARE_LEARN_NUMBERS_BENGALI,
   CARTTON_BRUSH_DRAW_AND_FUN,
   CARTOON_BLUE_BARE_LISTEN_AND_LEARN_POEMS,
   CARTOON_GIRL_EXPLORE_AND_LEARN_WORDS,
@@ -18,18 +22,30 @@ import { Colors, ThemeMode } from '@/constants/theme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useUserStore } from '@/store/userStore';
 import { useTranslation } from '@/utils/i18n';
+import { triggerInteraction } from '@/utils/vibrationControl';
 
 export default function HomeScreen() {
   const { name } = useUserStore();
-  const { theme } = useSettingsStore();
+  const { theme, learningLanguage, setLearningLanguage } = useSettingsStore();
   const currentColors = Colors[theme];
   const { t } = useTranslation();
 
   // Using the requested dummy image
   const dummyAvatar = BACKGROUNDIMAGE_FOREST_DARK;
 
+  const alphabetImage =
+    learningLanguage === 'bengali'
+      ? CARTOON_BABBYCOW_LEARN_ALPHABET_BENGALI
+      : CARTOON_BABBYCOW_LEARN_ALPHABET;
+  const numbersImage =
+    learningLanguage === 'bengali'
+      ? CARTOON_TADDYBARE_LEARN_NUMBERS_BENGALI
+      : CARTOON_TADDYBARE_LEARN_NUMBERS;
+
   return (
     <AvoidingViewScreenWrapper backgroundColor={currentColors.background}>
+      <HomeBackgroundWatermark theme={theme} />
+
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -43,35 +59,33 @@ export default function HomeScreen() {
             {t('hi')}, {name || t('little_learner')}!
           </Text>
         </View>
-        <TouchableOpacity onPress={() => router.push('/(tabs)/settings')}>
+        <TouchableOpacity
+          onPress={triggerInteraction(() => router.push('/(tabs)/settings'), 'click')}
+        >
           <Ionicons name="settings-outline" size={28} color={currentColors.textSecondary} />
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Banner */}
-        <View style={styles.banner}>
-          <View style={styles.bannerTextContainer}>
-            <Text style={styles.bannerTitle}>{t('ready_for_fun')}</Text>
-            <Text style={styles.bannerSubtitle}>{t('choose_an_island_to_explore')}</Text>
-          </View>
-          <Ionicons name="rocket" size={60} color="#E5B900" style={styles.bannerIcon} />
-        </View>
+        {/* Learning Language Toggle */}
+        <LearningLanguageToggle value={learningLanguage} onChange={setLearningLanguage} />
 
         {/* Menu Cards */}
         <MenuCard
           title={t('learn_alphabets')}
           subtitle={t('learn_alphabets_subtitle')}
           color="#FFD13B" // Yellow
-          imageSource={CARTOON_BABBYCOW_LEARN_ALPHABET}
-          onPress={() => router.push('/learn-alphabets')}
+          imageSource={alphabetImage}
+          onPress={() =>
+            router.push({ pathname: '/learn-alphabets', params: { lang: learningLanguage } })
+          }
         />
 
         <MenuCard
           title={t('learn_numbers')}
           subtitle={t('learn_numbers_subtitle')}
           color="#0099FF" // Blue
-          imageSource={CARTOON_TADDYBARE_LEARN_NUMBERS}
+          imageSource={numbersImage}
           onPress={() => {}}
         />
 
@@ -152,43 +166,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 40,
-  },
-  banner: {
-    backgroundColor: '#FFD13B',
-    borderRadius: 24,
-    padding: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    position: 'relative',
-    overflow: 'hidden',
-    marginBottom: 20,
-    marginTop: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 5,
-  },
-  bannerTextContainer: {
-    flex: 1,
-    zIndex: 2,
-  },
-  bannerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#8A6D00',
-    marginBottom: 4,
-  },
-  bannerSubtitle: {
-    fontSize: 14,
-    color: '#8A6D00',
-  },
-  bannerIcon: {
-    position: 'absolute',
-    right: -10,
-    bottom: -10,
-    opacity: 0.5,
-    transform: [{ rotate: '-15deg' }],
   },
   progressContainer: {
     backgroundColor: '#E0E1E6',

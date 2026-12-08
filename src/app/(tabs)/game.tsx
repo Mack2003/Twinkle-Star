@@ -19,7 +19,7 @@ export default function IndexScreen() {
     });
   }, []);
 
-  const image = useImage(require('../../assets/images/backgroundimage_forest_dark.jpg'));
+  const image = useImage(require('../../assets/images/backgroundimage_forest_dark.webp'));
 
   const x = useSharedValue(150);
   const y = useSharedValue(150);

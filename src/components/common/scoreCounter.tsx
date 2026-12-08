@@ -20,7 +20,7 @@ export default function ScoreCounter({ ref }: { ref: any | null }) {
     });
   }, []);
   const font = useFont(require('../../assets/fonts/LilitaOne-Regular.ttf'), 15);
-  const image = useImage(require('../../assets/images/Star_cartoon.png'));
+  const image = useImage(require('../../assets/images/Star_cartoon.webp'));
 
   const speakText = () => {
     Speech.speak('Hello, this is Expo generating speech from text!', {

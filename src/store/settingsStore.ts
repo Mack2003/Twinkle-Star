@@ -4,9 +4,12 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { ThemeType, ThemeMode } from '@/constants/theme';
 import { zustandStorage } from '@/utils/storage';
 
+export type LearningLanguage = 'english' | 'bengali';
+
 interface SettingsState {
   // Persisted settings
   theme: ThemeType;
+  learningLanguage: LearningLanguage;
   vibrationEnabled: boolean;
   soundEnabled: boolean;
   sfxVolume: number;
@@ -17,6 +20,7 @@ interface SettingsState {
 
   // Actions
   setTheme: (theme: ThemeType) => void;
+  setLearningLanguage: (learningLanguage: LearningLanguage) => void;
   setVibrationEnabled: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
@@ -28,6 +32,7 @@ export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       theme: ThemeMode.LIGHT,
+      learningLanguage: 'english',
       vibrationEnabled: true,
       soundEnabled: true,
       sfxVolume: 0.8,
@@ -35,6 +40,7 @@ export const useSettingsStore = create<SettingsState>()(
       isMusicPlaying: true,
 
       setTheme: (theme) => set({ theme }),
+      setLearningLanguage: (learningLanguage) => set({ learningLanguage }),
       setVibrationEnabled: (enabled) => set({ vibrationEnabled: enabled }),
       setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
       setSfxVolume: (sfxVolume) => set({ sfxVolume }),
@@ -48,6 +54,7 @@ export const useSettingsStore = create<SettingsState>()(
       // Anything omitted stays purely in plain RAM and resets on app restart.
       partialize: (state) => ({
         theme: state.theme,
+        learningLanguage: state.learningLanguage,
         vibrationEnabled: state.vibrationEnabled,
         soundEnabled: state.soundEnabled,
         sfxVolume: state.sfxVolume,

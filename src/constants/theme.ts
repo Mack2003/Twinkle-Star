@@ -39,6 +39,11 @@ export const StaticColors = {
   SkyBlue: '#00D8FF',
 } as const;
 
+export const AppFonts = {
+  Mogra: 'Mogra',
+  LilitaOne: 'LilitaOne',
+} as const;
+
 export type ThemeColor = keyof (typeof Colors)[typeof ThemeMode.LIGHT] &
   keyof (typeof Colors)[typeof ThemeMode.DARK];
 
