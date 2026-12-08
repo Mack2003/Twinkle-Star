@@ -41,3 +41,10 @@
 - **Context**: Needed a light, kid-friendly welcome screen matching Twinkle Star's theme colors, global `'Mogra'` typography, and an animated `baby-cow` sprite sequence (`leaning` -> `idle`, then locking clicks to play `gettingup` before navigating on Save & Continue).
 - **Decision**: Installed `@expo-google-fonts/mogra`, registered `Mogra`/`Mogra_400Regular` in `CRITICAL_STARTUP_FONTS` + `AppFonts` + `src/theme/typography.ts`, mapped `src/assets/sprites/baby-cow.webp` in `src/data/characters/babyCow.ts`, extended `useAnimatedSprite` with `onComplete`, added `disabled` to `Button3D`, and redesigned `src/app/index.tsx` with `WelcomeBackgroundWatermark`.
 - **Consequences**: `'Mogra'` is available everywhere via `fontFamily: 'Mogra'` or `AppFonts.Mogra`, and submission lock prevents duplicate taps during the exit animation.
+
+## ADR-007: Foreground Silent PCM Keep-Alive for Android Audio HAL Standby
+
+- **Date**: 2026-12-08
+- **Context**: `AudioPreloadManager` and `playerCache` keep `tap-sound.mp3` loaded in RAM permanently, yet tapping after a >3s idle pause produced silence while rapid taps worked. Inspection showed `tap-sound.mp3` is only `209 ms` long (`8` MP3 frames), and Android's Audio HAL/AudioFlinger suspends output after ~3s of silence—the ~150–250ms hardware wake-up swallowed the entire 209ms tap clip.
+- **Decision**: Added a 1-second zero-amplitude PCM WAV (`src/assets/audio/silence-keepalive.wav`) played as a foreground-only loop at `volume = 0.01` (`startAudioKeepAlive()` in `src/utils/audioControl.ts`), paused automatically on backgrounding (`AppState`) or when `soundEnabled` is `false`, with `interruptionMode: 'mixWithOthers'`.
+- **Consequences**: Android's audio mixer stays open in foreground with zero audible output so short UI tap sounds play cleanly even after long user pauses.

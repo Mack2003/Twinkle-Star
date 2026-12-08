@@ -1,7 +1,13 @@
+import { AppState, Platform } from 'react-native';
+
 import { Asset } from 'expo-asset';
 import { AudioPlayer, createAudioPlayer, preload, setAudioModeAsync } from 'expo-audio';
 
-import { SOUND_CHILDREN_YEAH_SOUND_ONWINE, SOUND_TAP } from '@/constants/sound-effects';
+import {
+  SOUND_CHILDREN_YEAH_SOUND_ONWINE,
+  SOUND_SILENCE_KEEPALIVE,
+  SOUND_TAP,
+} from '@/constants/sound-effects';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isSpeechActive } from '@/utils/speech';
 
@@ -55,6 +61,62 @@ const defaultSounds: Record<DefaultSoundEffect, any> = {
 const playerCache: Record<string | number, AudioPlayer> = {};
 const restartingPlayers = new WeakSet<AudioPlayer>();
 const primedPlayers = new WeakSet<AudioPlayer>();
+
+let keepAlivePlayer: AudioPlayer | null = null;
+let keepAliveListenersAttached = false;
+
+function syncKeepAliveState() {
+  if (!keepAlivePlayer) return;
+  const { soundEnabled } = useSettingsStore.getState();
+  const isForeground = AppState.currentState === 'active';
+
+  if (soundEnabled && isForeground) {
+    if (!keepAlivePlayer.playing) {
+      keepAlivePlayer.play();
+    }
+  } else if (keepAlivePlayer.playing) {
+    keepAlivePlayer.pause();
+  }
+}
+
+/**
+ * Keeps the native AudioFlinger/AudioTrack mixer open while the app is foregrounded
+ * using an inaudible zero-amplitude PCM loop. Without an active audio stream, Android's
+ * Audio HAL enters standby after ~3s of silence and swallows the first ~200ms of short UI taps.
+ */
+async function startAudioKeepAlive(): Promise<void> {
+  if (Platform.OS === 'web') return;
+
+  try {
+    if (!keepAlivePlayer) {
+      await Asset.loadAsync(SOUND_SILENCE_KEEPALIVE).catch(() => {});
+      await preload(SOUND_SILENCE_KEEPALIVE).catch(() => {});
+
+      const player = createAudioPlayer(SOUND_SILENCE_KEEPALIVE, {
+        keepAudioSessionActive: true,
+        updateInterval: 1000,
+      });
+      player.loop = true;
+      player.volume = 0.01;
+      await waitForPlayerLoaded(player, 2000);
+      keepAlivePlayer = player;
+    }
+
+    if (!keepAliveListenersAttached) {
+      keepAliveListenersAttached = true;
+      AppState.addEventListener('change', syncKeepAliveState);
+      useSettingsStore.subscribe((state, prevState) => {
+        if (state.soundEnabled !== prevState.soundEnabled) {
+          syncKeepAliveState();
+        }
+      });
+    }
+
+    syncKeepAliveState();
+  } catch (e) {
+    console.warn('[audioControl] Failed to start audio keep-alive:', e);
+  }
+}
 
 function getOrCreatePlayer(source: string | number): AudioPlayer {
   if (!playerCache[source]) {
@@ -118,7 +180,6 @@ async function primePlayerSilently(player: AudioPlayer, timeoutMs: number = 400)
   }
   primedPlayers.add(player);
 
-  const previousVolume = player.volume;
   player.muted = true;
   player.volume = 0;
 
@@ -150,12 +211,12 @@ async function primePlayerSilently(player: AudioPlayer, timeoutMs: number = 400)
     // Ignore seek edge errors during warmup
   }
   player.muted = false;
-  player.volume = previousVolume;
+  player.volume = getCalibratedSfxVolume('tap');
 }
 
 /**
  * Preloads, prepares, and silently primes high-priority audio assets so first-tap SFX
- * playback is instantaneous as soon as the splash screen hides.
+ * playback is instantaneous as soon as the splash screen hides and after idle pauses.
  */
 export async function preloadAudioAssets(sources: (string | number)[]): Promise<void> {
   await initAudioMode();
@@ -168,8 +229,9 @@ export async function preloadAudioAssets(sources: (string | number)[]): Promise<
     await Promise.allSettled(localAssetIds.map((id) => Asset.loadAsync(id)));
   }
 
-  await Promise.all(
-    uniqueSources.map(async (source) => {
+  await Promise.all([
+    startAudioKeepAlive(),
+    ...uniqueSources.map(async (source) => {
       try {
         await preload(source);
       } catch (e) {
@@ -182,19 +244,23 @@ export async function preloadAudioAssets(sources: (string | number)[]): Promise<
         // Silently warm up short UI tap SFX so decoder & AudioTrack are already open
         if (source === SOUND_TAP) {
           await primePlayerSilently(player);
+        } else {
+          player.volume = getCalibratedSfxVolume(source);
         }
       } catch (e) {
         console.warn('[audioControl] Failed to warm up audio player:', e);
       }
     }),
-  );
+  ]);
 }
 
 async function playPreparedPlayer(player: AudioPlayer, volume: number): Promise<void> {
   if (player.muted) {
     player.muted = false;
   }
-  player.volume = volume;
+  if (Math.abs(player.volume - volume) > 0.005) {
+    player.volume = volume;
+  }
 
   // Fast path: already paused and parked at 0, trigger native playback synchronously
   if (!player.playing && player.currentTime <= 0.01) {
