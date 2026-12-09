@@ -28,6 +28,7 @@
 - **Lint (targeted)**: `npx eslint <file1> <file2>`
   - Note: `npm run lint` (`expo lint`) may fail in restricted sandboxes with `EPERM` when Expo CLI telemetry writes to `~/.expo/state.json.*`; running `npx eslint` directly avoids telemetry.
 - **Formatting**: Prettier + ESLint (`eslint-config-expo`, `eslint-plugin-prettier`, pre-commit `husky` + `lint-staged`).
+- **Add Letter Sprite CLI**: `npm run add-sprite` / `yarn add-sprite` (`scripts/add-letter-sprite.js`) — interactive detector/registrar for new letter sprite sheets & audio files.
 
 ## Testing Policy (CRITICAL)
 

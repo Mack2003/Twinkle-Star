@@ -6,6 +6,14 @@ import { AudioPlayer, createAudioPlayer, preload, setAudioModeAsync } from 'expo
 import {
   SOUND_A_FOR_APPLE,
   SOUND_B_FOR_BEAR,
+  SOUND_C_FOR_CAT,
+  SOUND_D_FOR_DOG,
+  SOUND_E_FOR_ELEPHANT,
+  SOUND_F_FOR_FISH,
+  SOUND_G_FOR_GRAPE,
+  SOUND_H_FOR_HOUSE,
+  SOUND_I_FOR_ICEREEM,
+  SOUND_J_FOR_JUG,
   SOUND_CHILDREN_YEAH_SOUND_ONWINE,
   SOUND_SILENCE_KEEPALIVE,
   SOUND_TAP,
@@ -299,7 +307,18 @@ export function getCalibratedSfxVolume(sourceKey?: string | any): number {
     calibration = ASSET_GAIN_CALIBRATION[sourceKey];
   } else if (sourceKey === SOUND_CHILDREN_YEAH_SOUND_ONWINE) {
     calibration = ASSET_GAIN_CALIBRATION.win;
-  } else if (sourceKey === SOUND_A_FOR_APPLE || sourceKey === SOUND_B_FOR_BEAR) {
+  } else if (
+    sourceKey === SOUND_A_FOR_APPLE ||
+    sourceKey === SOUND_B_FOR_BEAR ||
+    sourceKey === SOUND_C_FOR_CAT ||
+    sourceKey === SOUND_D_FOR_DOG ||
+    sourceKey === SOUND_E_FOR_ELEPHANT ||
+    sourceKey === SOUND_F_FOR_FISH ||
+    sourceKey === SOUND_G_FOR_GRAPE ||
+    sourceKey === SOUND_H_FOR_HOUSE ||
+    sourceKey === SOUND_I_FOR_ICEREEM ||
+    sourceKey === SOUND_J_FOR_JUG
+  ) {
     calibration = 0.85;
   } else if (sourceKey === SOUND_TAP) {
     calibration = ASSET_GAIN_CALIBRATION.tap;

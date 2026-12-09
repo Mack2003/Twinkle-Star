@@ -22,7 +22,7 @@ export const bForBearCharacter: CharacterConfig = {
       startFrame: 0,
       endFrame: 49,
       loop: false,
-      fps: 5.1,
+      fps: 10,
     },
   },
 };

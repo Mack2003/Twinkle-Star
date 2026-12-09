@@ -21,6 +21,15 @@ export const FLOATING_LAKE_PLATFORM_IMAGE = require('@/assets/images/floating-la
 // Sprites Images
 export const SPRITE_A_FOR_APPLE = require('@/assets/sprites/a-for-apple-sprite.webp');
 export const SPRITE_B_FOR_BEAR = require('@/assets/sprites/b-for-bear-sprite.webp');
+export const SPRITE_C_FOR_CAT = require('@/assets/sprites/c-for-cat-sprite.webp');
+export const SPRITE_D_FOR_DOG = require('@/assets/sprites/d-for-dog-sprite.webp');
+export const SPRITE_E_FOR_ELEPHANT = require('@/assets/sprites/e-for-elephent-sprite.webp');
+export const SPRITE_F_FOR_FISH = require('@/assets/sprites/f-for-fish-sprite.webp');
+export const SPRITE_G_FOR_GRAPE = require('@/assets/sprites/g-for-grape-sprite.webp');
+export const SPRITE_H_FOR_HOUSE = require('@/assets/sprites/h-for-house-sprite.webp');
+export const SPRITE_I_FOR_ICEREEM = require('@/assets/sprites/i-for-icereem-sprite.webp');
+export const SPRITE_J_FOR_JUG = require('@/assets/sprites/j-for-jug-sprite.webp');
+export const SPRITE_K_FOR_KITE = require('@/assets/sprites/k-for-kite-sprite.webp');
 export const SPRITE_BABY_COW = require('@/assets/sprites/baby-cow.webp');
 export const SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE = require('@/assets/sprites/blue-taddy-bear-animation-sprite.webp');
 export const SPRITE_YELLOWISH_BALLOON_SPRITESHEET = require('@/assets/sprites/spritesheet-balloon-floating-yellowis.png');

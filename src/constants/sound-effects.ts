@@ -1,5 +1,13 @@
 export const SOUND_A_FOR_APPLE = require('@/assets/audio/a-for-apple-sprite-audio.m4a');
 export const SOUND_B_FOR_BEAR = require('@/assets/audio/b-for-bear-sprite-audio.opus');
+export const SOUND_C_FOR_CAT = require('@/assets/audio/c-for-cat-sprite-audio.opus');
+export const SOUND_D_FOR_DOG = require('@/assets/audio/d-for-dog-sprite-audio.opus');
+export const SOUND_E_FOR_ELEPHANT = require('@/assets/audio/e-for-elephent-sprite-audio.opus');
+export const SOUND_F_FOR_FISH = require('@/assets/audio/f-for-fish-sprite-audio.opus');
+export const SOUND_G_FOR_GRAPE = require('@/assets/audio/g-for-grape-sprite-audio.opus');
+export const SOUND_H_FOR_HOUSE = require('@/assets/audio/h-for-house-sprite-audio.opus');
+export const SOUND_I_FOR_ICEREEM = require('@/assets/audio/i-for-icereem-sprite-audio.opus');
+export const SOUND_J_FOR_JUG = require('@/assets/audio/j-for-jug-sprite-audio.opus');
 export const SOUND_CHILDREN_YEAH_SOUND_ONWINE = require('@/assets/audio/children-yea-sound-onwine.mp3');
 export const SOUND_TAP = require('@/assets/audio/tap-sound.mp3');
 export const SOUND_SILENCE_KEEPALIVE = require('@/assets/audio/silence-keepalive.wav');

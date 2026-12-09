@@ -14,7 +14,7 @@
   - Weekly Star Progress visual indicator (static placeholder `12 / 20`).
 - **Alphabet Learning Module**:
   - `src/app/learn-alphabets.tsx` (3-per-row animated `Button3D` letter grid in `AppFonts.Mogra` reacting to `learningLanguage` without top toggle).
-  - `src/app/learn-abcd.tsx` (horizontal landscape letter lessons with `ENGLISH_LETTERS_BACKGROUND` / `BENGALI_LETTERS_BACKGROUND`, bottom-line controls, center bear above `Hear Letter`, shrunk chalkboard shifted right, and a lazy `40%`-width left-side `LessonSpriteConfig` reward sprite + audio overlay playing only on correct pronunciation — Letter `A` wired to `aForAppleCharacter` + `SOUND_A_FOR_APPLE`, Letter `B` wired to `bForBearCharacter` + `SOUND_B_FOR_BEAR`).
+  - `src/app/learn-abcd.tsx` (horizontal landscape letter lessons with `ENGLISH_LETTERS_BACKGROUND` / `BENGALI_LETTERS_BACKGROUND`, bottom-line controls, center bear above `Hear Letter`, shrunk chalkboard shifted right, and a lazy `40%`-width left-side `LessonSpriteConfig` reward sprite + audio overlay playing only on correct pronunciation — Letters `A`–`G` wired to `aForAppleCharacter` + `SOUND_A_FOR_APPLE`, `bForBearCharacter` + `SOUND_B_FOR_BEAR`, `cForCatCharacter` + `SOUND_C_FOR_CAT`, `dForDogCharacter` + `SOUND_D_FOR_DOG`, `eForElephantCharacter` + `SOUND_E_FOR_ELEPHANT`, `fForFishCharacter` + `SOUND_F_FOR_FISH`, `gForGrapeCharacter` + `SOUND_G_FOR_GRAPE`).
 - **Mini-Games & Playgrounds**:
   - `src/app/games/index.tsx` (Mini Games menu).
   - `src/app/games/physics-word-builder.tsx` (Matter.js physics word building).

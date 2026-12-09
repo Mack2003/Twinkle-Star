@@ -4,19 +4,19 @@ import { View, ViewStyle } from 'react-native';
 import {
   Canvas,
   Group,
+  SkImage,
   Image as SkiaImage,
   rect,
   useImage,
-  SkImage,
 } from '@shopify/react-native-skia';
 import {
   Easing,
   cancelAnimation,
+  runOnJS,
   useDerivedValue,
   useSharedValue,
   withRepeat,
   withTiming,
-  runOnJS,
 } from 'react-native-reanimated';
 
 export interface SpriteAnimationConfig {
