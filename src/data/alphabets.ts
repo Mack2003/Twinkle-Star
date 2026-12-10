@@ -10,6 +10,15 @@ import {
   SOUND_H_FOR_HOUSE,
   SOUND_I_FOR_ICEREEM,
   SOUND_J_FOR_JUG,
+  SOUND_L_FOR_LION,
+  SOUND_M_FOR_MANGO,
+  SOUND_N_FOR_NEST,
+  SOUND_O_FOR_OWL,
+  SOUND_P_FOR_PARROT,
+  SOUND_Q_FOR_QUEEN,
+  SOUND_R_FOR_RABBIT,
+  SOUND_S_FOR_SUN,
+  SOUND_T_FOR_TIGER,
 } from '@/constants/sound-effects';
 import { aForAppleCharacter } from '@/data/characters/aForApple';
 import { bForBearCharacter } from '@/data/characters/bForBear';
@@ -22,6 +31,15 @@ import { hForHouseCharacter } from '@/data/characters/hForHouse';
 import { iForIcereemCharacter } from '@/data/characters/iForIcereem';
 import { jForJugCharacter } from '@/data/characters/jForJug';
 import { kForKiteCharacter } from '@/data/characters/kForKite';
+import { lForLionCharacter } from '@/data/characters/lForLion';
+import { mForMangoCharacter } from '@/data/characters/mForMango';
+import { nForNestCharacter } from '@/data/characters/nForNest';
+import { oForOwlCharacter } from '@/data/characters/oForOwl';
+import { pForParrotCharacter } from '@/data/characters/pForParrot';
+import { qForQueenCharacter } from '@/data/characters/qForQueen';
+import { rForRabbitCharacter } from '@/data/characters/rForRabbit';
+import { sForSunCharacter } from '@/data/characters/sForSun';
+import { tForTigerCharacter } from '@/data/characters/tForTiger';
 import { LocalizedText } from '@/utils/speech';
 
 export interface LessonSpriteConfig {
@@ -267,6 +285,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Excellent! L is for Lion!', bn: 'চমৎকার! L তে Lion!' },
     hintSpeech: { en: 'Say Lion', bn: 'Lion বলো' },
     expectedAudioKeywords: ['lion', 'l'],
+    rewardSprite: {
+      character: lForLionCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_L_FOR_LION,
+    },
   },
   {
     letter: 'M',
@@ -281,6 +305,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Fantastic! M is for Mango!', bn: 'চমৎকার! M তে Mango!' },
     hintSpeech: { en: 'Say Mango', bn: 'Mango বলো' },
     expectedAudioKeywords: ['mango', 'm'],
+    rewardSprite: {
+      character: mForMangoCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_M_FOR_MANGO,
+    },
   },
   {
     letter: 'N',
@@ -295,6 +325,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Wonderful! N is for Nest!', bn: 'চমৎকার! N তে Nest!' },
     hintSpeech: { en: 'Say Nest', bn: 'Nest বলো' },
     expectedAudioKeywords: ['nest', 'n'],
+    rewardSprite: {
+      character: nForNestCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_N_FOR_NEST,
+    },
   },
   {
     letter: 'O',
@@ -306,6 +342,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Perfect! O is for Orange!', bn: 'চমৎকার! O তে Orange!' },
     hintSpeech: { en: 'Say Orange', bn: 'Orange বলো' },
     expectedAudioKeywords: ['orange', 'o'],
+    rewardSprite: {
+      character: oForOwlCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_O_FOR_OWL,
+    },
   },
   {
     letter: 'P',
@@ -320,6 +362,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Awesome! P is for Parrot!', bn: 'চমৎকার! P তে Parrot!' },
     hintSpeech: { en: 'Say Parrot', bn: 'Parrot বলো' },
     expectedAudioKeywords: ['parrot', 'p'],
+    rewardSprite: {
+      character: pForParrotCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_P_FOR_PARROT,
+    },
   },
   {
     letter: 'Q',
@@ -334,6 +382,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Great! Q is for Queen!', bn: 'চমৎকার! Q তে Queen!' },
     hintSpeech: { en: 'Say Queen', bn: 'Queen বলো' },
     expectedAudioKeywords: ['queen', 'q'],
+    rewardSprite: {
+      character: qForQueenCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_Q_FOR_QUEEN,
+    },
   },
   {
     letter: 'R',
@@ -348,6 +402,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Excellent! R is for Rabbit!', bn: 'চমৎকার! R তে Rabbit!' },
     hintSpeech: { en: 'Say Rabbit', bn: 'Rabbit বলো' },
     expectedAudioKeywords: ['rabbit', 'r'],
+    rewardSprite: {
+      character: rForRabbitCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_R_FOR_RABBIT,
+    },
   },
   {
     letter: 'S',
@@ -356,6 +416,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Fantastic! S is for Sun!', bn: 'চমৎকার! S তে Sun!' },
     hintSpeech: { en: 'Say Sun', bn: 'Sun বলো' },
     expectedAudioKeywords: ['sun', 's'],
+    rewardSprite: {
+      character: sForSunCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_S_FOR_SUN,
+    },
   },
   {
     letter: 'T',
@@ -367,6 +433,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Wonderful! T is for Tiger!', bn: 'চমৎকার! T তে Tiger!' },
     hintSpeech: { en: 'Say Tiger', bn: 'Tiger বলো' },
     expectedAudioKeywords: ['tiger', 't'],
+    rewardSprite: {
+      character: tForTigerCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_T_FOR_TIGER,
+    },
   },
   {
     letter: 'U',

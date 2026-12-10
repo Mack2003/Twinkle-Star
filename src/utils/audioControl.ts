@@ -14,6 +14,15 @@ import {
   SOUND_H_FOR_HOUSE,
   SOUND_I_FOR_ICEREEM,
   SOUND_J_FOR_JUG,
+  SOUND_L_FOR_LION,
+  SOUND_M_FOR_MANGO,
+  SOUND_N_FOR_NEST,
+  SOUND_O_FOR_OWL,
+  SOUND_P_FOR_PARROT,
+  SOUND_Q_FOR_QUEEN,
+  SOUND_R_FOR_RABBIT,
+  SOUND_S_FOR_SUN,
+  SOUND_T_FOR_TIGER,
   SOUND_CHILDREN_YEAH_SOUND_ONWINE,
   SOUND_SILENCE_KEEPALIVE,
   SOUND_TAP,
@@ -317,7 +326,16 @@ export function getCalibratedSfxVolume(sourceKey?: string | any): number {
     sourceKey === SOUND_G_FOR_GRAPE ||
     sourceKey === SOUND_H_FOR_HOUSE ||
     sourceKey === SOUND_I_FOR_ICEREEM ||
-    sourceKey === SOUND_J_FOR_JUG
+    sourceKey === SOUND_J_FOR_JUG ||
+    sourceKey === SOUND_L_FOR_LION ||
+    sourceKey === SOUND_M_FOR_MANGO ||
+    sourceKey === SOUND_N_FOR_NEST ||
+    sourceKey === SOUND_O_FOR_OWL ||
+    sourceKey === SOUND_P_FOR_PARROT ||
+    sourceKey === SOUND_Q_FOR_QUEEN ||
+    sourceKey === SOUND_R_FOR_RABBIT ||
+    sourceKey === SOUND_S_FOR_SUN ||
+    sourceKey === SOUND_T_FOR_TIGER
   ) {
     calibration = 0.85;
   } else if (sourceKey === SOUND_TAP) {
