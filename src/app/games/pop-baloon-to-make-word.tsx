@@ -111,7 +111,10 @@ export default function PopBalloonGameScreen() {
     if (!pageLoaded) return;
 
     if (levelIndex === 0) {
-      speakText('Pop the balloon with the letter').then(() => {
+      speakText({
+        en: 'Pop the balloon with the letter',
+        bn: 'সঠিক অক্ষরের বেলুনটি ফাটাও!',
+      }).then(() => {
         if (gameState === 'playing') return speakText(currentLevel.startSpeech);
       });
     } else {

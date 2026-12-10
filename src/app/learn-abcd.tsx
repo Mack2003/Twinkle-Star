@@ -7,13 +7,18 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import Animated, {
   BounceIn,
+  cancelAnimation,
+  Easing,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { G, Path } from 'react-native-svg';
 
 import AnimatedSprite from '@/components/AnimatedSprite';
 import Button3D from '@/components/Button3D';
@@ -25,7 +30,7 @@ import {
   SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE,
 } from '@/constants/images';
 import { SOUND_CHILDREN_YEAH_SOUND_ONWINE } from '@/constants/sound-effects';
-import { StaticColors } from '@/constants/theme';
+import { AppFonts, StaticColors } from '@/constants/theme';
 import { alphabetLessons, LessonSpriteConfig } from '@/data/alphabets';
 import { alphabetLessonsBn } from '@/data/alphabetsBn';
 import { blueBearCharacter } from '@/data/characters/blueBear';
@@ -53,6 +58,99 @@ const DEFAULT_REWARD_SPRITE: LessonSpriteConfig = {
   rewardAnimation: 'markingLatterOnBoard',
   rewardAudio: SOUND_CHILDREN_YEAH_SOUND_ONWINE,
 };
+
+interface LetterNavArrowButtonProps {
+  direction: 'prev' | 'next';
+  letter: string;
+  disabled?: boolean;
+  onPress: () => void;
+}
+
+/**
+ * Tactile letter navigation button showing the target (or frozen current) alphabet letter
+ * paired with a thick rounded Mogra-inspired SVG arrow. Only the arrow pulses when active.
+ */
+function LetterNavArrowButton({
+  direction,
+  letter,
+  disabled = false,
+  onPress,
+}: LetterNavArrowButtonProps) {
+  const pulseScale = useSharedValue(1);
+
+  useEffect(() => {
+    if (disabled) {
+      cancelAnimation(pulseScale);
+      pulseScale.value = 1;
+      return;
+    }
+
+    pulseScale.value = withRepeat(
+      withSequence(
+        withTiming(1.15, { duration: 700, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0.92, { duration: 700, easing: Easing.inOut(Easing.sin) }),
+      ),
+      -1,
+      true,
+    );
+
+    return () => {
+      cancelAnimation(pulseScale);
+    };
+  }, [disabled, pulseScale]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulseScale.value }],
+  }));
+
+  const inkColor = disabled ? '#7B828E' : '#2B1800';
+  const arrow = (
+    <Animated.View style={pulseStyle}>
+      <Svg width={24} height={24} viewBox="0 0 36 36">
+        <G transform={direction === 'prev' ? 'translate(36, 0) scale(-1, 1)' : undefined}>
+          <Path
+            d="M6 14.5 H17 V8.5 L29 18 L17 27.5 V21.5 H6 Z"
+            fill={inkColor}
+            stroke={inkColor}
+            strokeWidth={4.5}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        </G>
+      </Svg>
+    </Animated.View>
+  );
+  const label = (
+    <Text style={[styles.arrowNavLetter, { color: inkColor }]} numberOfLines={1}>
+      {letter}
+    </Text>
+  );
+
+  return (
+    <Button3D
+      backgroundColor={disabled ? '#DCE1EA' : '#FFD700'}
+      shadowColor={disabled ? '#A8B0BE' : '#B39700'}
+      depth={6}
+      borderRadius={26}
+      disabled={disabled}
+      onPress={onPress}
+      containerStyle={styles.arrowNavBtnContainer}
+      innerStyle={[styles.arrowNavBtnInner, disabled && styles.arrowNavBtnFrozen]}
+    >
+      {direction === 'prev' ? (
+        <>
+          {arrow}
+          {label}
+        </>
+      ) : (
+        <>
+          {label}
+          {arrow}
+        </>
+      )}
+    </Button3D>
+  );
+}
 
 export default function LearnAbcdScreen() {
   const { width, height } = useWindowDimensions();
@@ -154,17 +252,46 @@ export default function LearnAbcdScreen() {
     }
   }, [currentAlphabetLessons]);
 
-  const advanceLetter = useCallback(() => {
+  const stepLetter = useCallback((delta: 1 | -1) => {
     successTrackerRef.current?.audioSession?.cancel();
     successTrackerRef.current = null;
     setIsRewardPlaying(false);
     setIsRewardActive(false);
     stopSpeaking();
+    stopListening();
     if (activeRewardAudioRef.current !== undefined) {
       stopSoundEffect(activeRewardAudioRef.current);
     }
-    setCurrentIndex((prev) => prev + 1);
+    setCurrentIndex((prev) => Math.max(0, prev + delta));
   }, []);
+
+  const advanceLetter = useCallback(() => {
+    stepLetter(1);
+  }, [stepLetter]);
+
+  const hasPreviousLetter = currentIndex > 0;
+  const hasNextLetter = currentIndex < currentAlphabetLessons.length - 1;
+  const prevDisplayLetter = hasPreviousLetter
+    ? currentAlphabetLessons[currentIndex - 1].letter
+    : currentLesson.letter;
+  const nextDisplayLetter = hasNextLetter
+    ? currentAlphabetLessons[currentIndex + 1].letter
+    : currentLesson.letter;
+
+  const handleManualStep = useCallback(
+    (delta: 1 | -1) => {
+      if ((delta === -1 && !hasPreviousLetter) || (delta === 1 && !hasNextLetter)) {
+        return;
+      }
+      triggerInteraction('click');
+      letterScale.value = withTiming(0, { duration: 450 }, (finished) => {
+        if (finished) {
+          runOnJS(stepLetter)(delta);
+        }
+      });
+    },
+    [hasNextLetter, hasPreviousLetter, letterScale, stepLetter],
+  );
 
   const tryAdvanceAfterReward = useCallback(
     (lessonIndex: number) => {
@@ -402,14 +529,13 @@ export default function LearnAbcdScreen() {
   }));
 
   const usableWidth = Math.max(320, width - 20);
-  const bearWidth = 150;
-  const stageHeight = Math.max(145, Math.min(height * 0.46, 196));
-  const maxRightStageWidth = Math.max(170, Math.floor((usableWidth - bearWidth) / 2) - 16);
-  const chalkboardWidth = Math.min(maxRightStageWidth, 245);
+  const bearWidth = 140;
+  const stageHeight = Math.max(142, Math.min(height * 0.44, 188));
+  const maxRightStageWidth = Math.max(165, Math.floor((usableWidth - bearWidth) * (1 / 2.65)) - 10);
+  const chalkboardWidth = Math.min(maxRightStageWidth, 240);
   const letterFontSize = Math.round(stageHeight * 0.48);
   const smallLetterFontSize = Math.round(stageHeight * 0.33);
 
-  const rewardSpriteWidth = Math.round(width * 0.4);
   const rewardAnimConfig =
     activeRewardSprite.character.animations[activeRewardSprite.idleAnimation] ??
     activeRewardSprite.character.animations[activeRewardSprite.rewardAnimation];
@@ -421,7 +547,11 @@ export default function LearnAbcdScreen() {
     rewardAnimConfig?.frameHeight ??
     activeRewardSprite.character.defaultFrameHeight ??
     activeRewardSprite.character.defaultDisplayHeight;
-  const rewardSpriteHeight = Math.round(rewardSpriteWidth * (baseRewardH / baseRewardW));
+  const maxRewardWidth = Math.round(width * 0.35);
+  const maxRewardHeight = Math.round(height * 0.68);
+  const rewardScale = Math.min(maxRewardWidth / baseRewardW, maxRewardHeight / baseRewardH);
+  const rewardSpriteWidth = Math.round(baseRewardW * rewardScale);
+  const rewardSpriteHeight = Math.round(baseRewardH * rewardScale);
 
   const loaderAssets = Array.from(
     new Set([
@@ -511,6 +641,8 @@ export default function LearnAbcdScreen() {
                 <View style={[styles.bearWrapper, { width: bearWidth }]} pointerEvents="none">
                   <AnimatedSprite
                     character={blueBearCharacter}
+                    displayWidth={bearWidth}
+                    displayHeight={bearWidth}
                     {...spriteState}
                     playing={spriteState.playing && !isRewardActive}
                   />
@@ -600,27 +732,19 @@ export default function LearnAbcdScreen() {
                   </Text>
                 </Button3D>
 
-                <Button3D
-                  backgroundColor="#FFD700"
-                  shadowColor="#B39700"
-                  depth={6}
-                  borderRadius={28}
-                  onPress={() => {
-                    triggerInteraction('click');
-                    letterScale.value = withTiming(0, { duration: 600 }, (finished) => {
-                      if (finished) {
-                        runOnJS(advanceLetter)();
-                      }
-                    });
-                  }}
-                  containerStyle={styles.bottomBtnContainer}
-                  innerStyle={styles.bottomBtnInner}
-                >
-                  <Ionicons name="arrow-forward" size={22} color="#000" style={styles.btnIcon} />
-                  <Text style={styles.btnText} numberOfLines={1}>
-                    {t('next_letter')}
-                  </Text>
-                </Button3D>
+                <LetterNavArrowButton
+                  direction="prev"
+                  letter={prevDisplayLetter}
+                  disabled={!hasPreviousLetter}
+                  onPress={() => handleManualStep(-1)}
+                />
+
+                <LetterNavArrowButton
+                  direction="next"
+                  letter={nextDisplayLetter}
+                  disabled={!hasNextLetter}
+                  onPress={() => handleManualStep(1)}
+                />
               </View>
             </>
           )}
@@ -650,6 +774,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F6E8',
   },
   leftRewardOverlay: {
+    left: 0,
+    bottom: 0,
     zIndex: 50,
     elevation: 20,
     justifyContent: 'flex-end',
@@ -714,7 +840,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   stageSideSpacer: {
-    flex: 1,
+    flex: 1.65,
   },
   bearWrapper: {
     justifyContent: 'flex-end',
@@ -783,6 +909,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
+  },
+  arrowNavBtnContainer: {
+    width: 92,
+    height: 58,
+  },
+  arrowNavBtnInner: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+  },
+  arrowNavBtnFrozen: {
+    opacity: 0.78,
+  },
+  arrowNavLetter: {
+    fontFamily: AppFonts.Mogra,
+    fontSize: 22,
+    lineHeight: 28,
   },
   btnIcon: {
     marginRight: 8,

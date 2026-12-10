@@ -71,5 +71,7 @@
   "speak_now": "এখন বলো",
 
   "hear_the_word": "শব্দটি শোনো",
-  "loading_balloon_pop": "বাবল পপ লোড হচ্ছে..."
+  "loading_balloon_pop": "বাবল পপ লোড হচ্ছে...",
+  "vowels": "স্বরবর্ণ",
+  "consonants": "ব্যঞ্জনবর্ণ"
 }

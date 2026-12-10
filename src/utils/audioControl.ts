@@ -23,6 +23,12 @@ import {
   SOUND_R_FOR_RABBIT,
   SOUND_S_FOR_SUN,
   SOUND_T_FOR_TIGER,
+  SOUND_V_FOR_VAN,
+  SOUND_W_FOR_WATERMELON,
+  SOUND_X_FOR_XMAS,
+  SOUND_Y_FOR_YAK,
+  SOUND_Z_FOR_ZEEBRA,
+  SOUND_U_FOR_UBMRELLA,
   SOUND_CHILDREN_YEAH_SOUND_ONWINE,
   SOUND_SILENCE_KEEPALIVE,
   SOUND_TAP,
@@ -335,7 +341,13 @@ export function getCalibratedSfxVolume(sourceKey?: string | any): number {
     sourceKey === SOUND_Q_FOR_QUEEN ||
     sourceKey === SOUND_R_FOR_RABBIT ||
     sourceKey === SOUND_S_FOR_SUN ||
-    sourceKey === SOUND_T_FOR_TIGER
+    sourceKey === SOUND_T_FOR_TIGER ||
+    sourceKey === SOUND_V_FOR_VAN ||
+    sourceKey === SOUND_W_FOR_WATERMELON ||
+    sourceKey === SOUND_X_FOR_XMAS ||
+    sourceKey === SOUND_Y_FOR_YAK ||
+    sourceKey === SOUND_Z_FOR_ZEEBRA ||
+    sourceKey === SOUND_U_FOR_UBMRELLA
   ) {
     calibration = 0.85;
   } else if (sourceKey === SOUND_TAP) {

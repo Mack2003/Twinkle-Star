@@ -11,7 +11,7 @@ import WelcomeBackgroundWatermark from '@/components/WelcomeBackgroundWatermark'
 import { AppFonts, StaticColors } from '@/constants/theme';
 import { babyCowCharacter } from '@/data/characters/babyCow';
 import { useAnimatedSprite } from '@/hooks/useAnimatedSprite';
-import { useUserStore } from '@/store/userStore';
+import { MOTHER_TONGUE_SELECTION_ENABLED, useUserStore } from '@/store/userStore';
 import { adjustColor } from '@/utils/color';
 import { useTranslation } from '@/utils/i18n';
 import { triggerInteraction } from '@/utils/vibrationControl';
@@ -45,11 +45,13 @@ export default function OnboardingScreen() {
 
   const { spriteState, play } = useAnimatedSprite('leaning', { loop: false });
 
-  const activeStep = stepOverride ?? (hasLanguageSet ? 'profile' : 'language');
+  const activeStep = MOTHER_TONGUE_SELECTION_ENABLED
+    ? (stepOverride ?? (hasLanguageSet ? 'profile' : 'language'))
+    : 'profile';
 
   // Redirect if already onboarded, waiting for storage hydration first
   useEffect(() => {
-    if (_hasHydrated && hasOnboarded && hasLanguageSet) {
+    if (_hasHydrated && hasOnboarded && (hasLanguageSet || !MOTHER_TONGUE_SELECTION_ENABLED)) {
       router.replace('/(tabs)/home' as any);
     }
   }, [hasOnboarded, hasLanguageSet, _hasHydrated]);
@@ -125,7 +127,7 @@ export default function OnboardingScreen() {
     setStepOverride('profile');
   };
 
-  if (activeStep === 'language') {
+  if (MOTHER_TONGUE_SELECTION_ENABLED && activeStep === 'language') {
     return (
       <AvoidingViewScreenWrapper backgroundColor={WELCOME_BG}>
         <WelcomeBackgroundWatermark />

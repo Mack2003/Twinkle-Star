@@ -55,3 +55,10 @@
 - **Context**: `src/app/learn-abcd.tsx` displays illustrated 16:9 landscape scene backgrounds (`english-latters-background.webp` and `bengali-latters-background.webp`) and side-by-side bear + letter chalkboard controls, while the rest of the app runs in Portrait mode. With `app.json` `"orientation": "portrait"`, iOS native builds restrict runtime landscape rotation.
 - **Decision**: Installed `expo-screen-orientation@~57.0.3`, configured `app.json` `"orientation": "default"` with `expo-screen-orientation` (`initialOrientation: "PORTRAIT"`), locked `OrientationLock.PORTRAIT_UP` on app root mount in `src/app/_layout.tsx`, and used `useFocusEffect` inside `src/app/learn-abcd.tsx` to lock `OrientationLock.LANDSCAPE` while focused and restore `OrientationLock.PORTRAIT_UP` on blur/exit.
 - **Consequences**: Play Alphabets opens cleanly in full horizontal mode with edge-to-edge scene artwork and a bottom-row action bar while every other route stays strictly portrait.
+
+## ADR-009: Dynamic `motherTongue` Defaulted to Bengali (`'bn'`) with Feature Flag
+
+- **Date**: 2026-12-11
+- **Context**: Users should currently experience UI labels and tutor speech prompts in Bengali regardless of whether they are practicing English or Bengali alphabets, without seeing mother-tongue selection controls in Onboarding or Settings, while keeping the multi-language architecture ready for future English mother-tongue re-enablement.
+- **Decision**: Added `DEFAULT_MOTHER_TONGUE: 'bn'` and `MOTHER_TONGUE_SELECTION_ENABLED = false` to `useUserStore` (`src/store/userStore.ts`), enforced `DEFAULT_MOTHER_TONGUE` during storage rehydration while `MOTHER_TONGUE_SELECTION_ENABLED` is false, and gated mother-tongue UI controls in `src/app/index.tsx` and `src/app/(tabs)/settings.tsx`. All `useTranslation()` and `speakText()` paths continue reading `motherTongue` dynamically from `useUserStore` while `useSettingsStore().learningLanguage` stays independent.
+- **Consequences**: Every screen and lesson voiceover speaks Bengali now, and re-enabling English mother-tongue selection later is a single-flag flip.

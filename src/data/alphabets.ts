@@ -19,6 +19,12 @@ import {
   SOUND_R_FOR_RABBIT,
   SOUND_S_FOR_SUN,
   SOUND_T_FOR_TIGER,
+  SOUND_U_FOR_UBMRELLA,
+  SOUND_V_FOR_VAN,
+  SOUND_W_FOR_WATERMELON,
+  SOUND_X_FOR_XMAS,
+  SOUND_Y_FOR_YAK,
+  SOUND_Z_FOR_ZEEBRA,
 } from '@/constants/sound-effects';
 import { aForAppleCharacter } from '@/data/characters/aForApple';
 import { bForBearCharacter } from '@/data/characters/bForBear';
@@ -40,6 +46,12 @@ import { qForQueenCharacter } from '@/data/characters/qForQueen';
 import { rForRabbitCharacter } from '@/data/characters/rForRabbit';
 import { sForSunCharacter } from '@/data/characters/sForSun';
 import { tForTigerCharacter } from '@/data/characters/tForTiger';
+import { uForUbmrellaCharacter } from '@/data/characters/uForUbmrella';
+import { vForVanCharacter } from '@/data/characters/vForVan';
+import { wForWatermelonCharacter } from '@/data/characters/wForWatermelon';
+import { xForXmasCharacter } from '@/data/characters/xForXmas';
+import { yForYakCharacter } from '@/data/characters/yForYak';
+import { zForZeebraCharacter } from '@/data/characters/zForZeebra';
 import { LocalizedText } from '@/utils/speech';
 
 export interface LessonSpriteConfig {
@@ -55,6 +67,8 @@ export interface LessonSpriteConfig {
 
 export interface AlphabetLesson {
   letter: string;
+  /** Optional grouping category used for Bengali vowels vs consonants */
+  category?: 'vowel' | 'consonant';
   openingSpeech: LocalizedText;
   wrongSpeech: LocalizedText;
   rightSpeech: LocalizedText;
@@ -239,16 +253,16 @@ export const alphabetLessons: AlphabetLesson[] = [
   {
     letter: 'J',
     openingSpeech: {
-      en: 'J is for Juice! Can you say Juice?',
-      bn: 'J তে Juice! তুমি কি Juice বলতে পারো?',
+      en: 'J is for Jug! Can you say Jug?',
+      bn: 'J তে Jug! তুমি কি Jug বলতে পারো?',
     },
     wrongSpeech: {
-      en: 'Oops! Let us try saying Juice again.',
-      bn: 'প্রায় ঠিক! আবার Juice বলার চেষ্টা করো।',
+      en: 'Oops! Let us try saying Jug again.',
+      bn: 'প্রায় ঠিক! আবার Jug বলার চেষ্টা করো।',
     },
-    rightSpeech: { en: 'Awesome! J is for Juice!', bn: 'চমৎকার! J তে Juice!' },
-    hintSpeech: { en: 'Say Juice', bn: 'Juice বলো' },
-    expectedAudioKeywords: ['juice', 'j'],
+    rightSpeech: { en: 'Awesome! J is for Jug!', bn: 'চমৎকার! J তে Jug!' },
+    hintSpeech: { en: 'Say Jug', bn: 'Jug বলো' },
+    expectedAudioKeywords: ['jug', 'j'],
     rewardSprite: {
       character: jForJugCharacter,
       idleAnimation: 'celebrate',
@@ -335,13 +349,13 @@ export const alphabetLessons: AlphabetLesson[] = [
   {
     letter: 'O',
     openingSpeech: {
-      en: 'O is for Orange! Can you say Orange?',
-      bn: 'O তে Orange! তুমি কি Orange বলতে পারো?',
+      en: '"O" is for Owl! Can you say Owl?',
+      bn: '"O" তে Owl! তুমি কি Owl বলতে পারো?',
     },
-    wrongSpeech: { en: 'Try again! Say Orange.', bn: 'প্রায় ঠিক! আবার Orange বলার চেষ্টা করো।' },
-    rightSpeech: { en: 'Perfect! O is for Orange!', bn: 'চমৎকার! O তে Orange!' },
-    hintSpeech: { en: 'Say Orange', bn: 'Orange বলো' },
-    expectedAudioKeywords: ['orange', 'o'],
+    wrongSpeech: { en: 'Try again! Say Owl.', bn: 'প্রায় ঠিক! আবার Owl বলার চেষ্টা করো।' },
+    rightSpeech: { en: 'Perfect! O is for Owl!', bn: 'চমৎকার! O তে Owl!' },
+    hintSpeech: { en: 'Say Owl', bn: 'Owl বলো' },
+    expectedAudioKeywords: ['owl', 'o'],
     rewardSprite: {
       character: oForOwlCharacter,
       idleAnimation: 'celebrate',
@@ -411,11 +425,20 @@ export const alphabetLessons: AlphabetLesson[] = [
   },
   {
     letter: 'S',
-    openingSpeech: { en: 'S is for Sun! Can you say Sun?', bn: 'S তে Sun! তুমি কি Sun বলতে পারো?' },
-    wrongSpeech: { en: 'Almost! Say Sun again.', bn: 'প্রায় ঠিক! আবার Sun বলার চেষ্টা করো।' },
-    rightSpeech: { en: 'Fantastic! S is for Sun!', bn: 'চমৎকার! S তে Sun!' },
-    hintSpeech: { en: 'Say Sun', bn: 'Sun বলো' },
-    expectedAudioKeywords: ['sun', 's'],
+    openingSpeech: {
+      en: 'S is for Sunday or Sun! Can you say Sunday or Sun?',
+      bn: 'S তে Sunday! তুমি কি Sunday বা, Sun বলতে পারো?',
+    },
+    wrongSpeech: {
+      en: 'Almost! Say Sunday or Sun again.',
+      bn: 'প্রায় ঠিক! আবার Sunday অথবা Sun বলার চেষ্টা করো।',
+    },
+    rightSpeech: {
+      en: 'Fantastic! S is for Sunday and Sun!',
+      bn: 'চমৎকার! S তে Sunday ও Sun!',
+    },
+    hintSpeech: { en: 'Say Sunday or Sun', bn: 'Sunday অথবা Sun বলো' },
+    expectedAudioKeywords: ['sunday', 'sun', 's'],
     rewardSprite: {
       character: sForSunCharacter,
       idleAnimation: 'celebrate',
@@ -453,6 +476,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Perfect! U is for Umbrella!', bn: 'চমৎকার! U তে Umbrella!' },
     hintSpeech: { en: 'Say Umbrella', bn: 'Umbrella বলো' },
     expectedAudioKeywords: ['umbrella', 'u'],
+    rewardSprite: {
+      character: uForUbmrellaCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_U_FOR_UBMRELLA,
+    },
   },
   {
     letter: 'V',
@@ -461,6 +490,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Awesome! V is for Van!', bn: 'চমৎকার! V তে Van!' },
     hintSpeech: { en: 'Say Van', bn: 'Van বলো' },
     expectedAudioKeywords: ['van', 'v'],
+    rewardSprite: {
+      character: vForVanCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_V_FOR_VAN,
+    },
   },
   {
     letter: 'W',
@@ -475,20 +510,32 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Great! W is for Watermelon!', bn: 'চমৎকার! W তে Watermelon!' },
     hintSpeech: { en: 'Say Watermelon', bn: 'Watermelon বলো' },
     expectedAudioKeywords: ['watermelon', 'w'],
+    rewardSprite: {
+      character: wForWatermelonCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_W_FOR_WATERMELON,
+    },
   },
   {
     letter: 'X',
     openingSpeech: {
-      en: 'X is for Xylophone! Can you say Xylophone?',
-      bn: 'X তে Xylophone! তুমি কি Xylophone বলতে পারো?',
+      en: 'X is for Xmas! Can you say Xmas?',
+      bn: 'X তে Xমাস! তুমি কি Xমাস বলতে পারো?',
     },
     wrongSpeech: {
-      en: 'Try one more time! Say Xylophone.',
-      bn: 'প্রায় ঠিক! আবার Xylophone বলার চেষ্টা করো।',
+      en: 'Try one more time! Say Xmas.',
+      bn: 'প্রায় ঠিক! আবার Xমাস বলার চেষ্টা করো।',
     },
-    rightSpeech: { en: 'Excellent! X is for Xylophone!', bn: 'চমৎকার! X তে Xylophone!' },
-    hintSpeech: { en: 'Say Xylophone', bn: 'Xylophone বলো' },
-    expectedAudioKeywords: ['xylophone', 'x'],
+    rightSpeech: { en: 'Excellent! X is for Xmas!', bn: 'চমৎকার! X তে Xমাস!' },
+    hintSpeech: { en: 'Say Xmas', bn: 'Xমাস বলো' },
+    expectedAudioKeywords: ['xmas', 'x-mas', 'x mas', 'christmas', 'x'],
+    rewardSprite: {
+      character: xForXmasCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_X_FOR_XMAS,
+    },
   },
   {
     letter: 'Y',
@@ -497,6 +544,12 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Amazing! Y is for Yak!', bn: 'চমৎকার! Y তে Yak!' },
     hintSpeech: { en: 'Say Yak', bn: 'Yak বলো' },
     expectedAudioKeywords: ['yak', 'y'],
+    rewardSprite: {
+      character: yForYakCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_Y_FOR_YAK,
+    },
   },
   {
     letter: 'Z',
@@ -511,5 +564,11 @@ export const alphabetLessons: AlphabetLesson[] = [
     rightSpeech: { en: 'Fantastic! Z is for Zebra!', bn: 'চমৎকার! Z তে Zebra!' },
     hintSpeech: { en: 'Say Zebra', bn: 'Zebra বলো' },
     expectedAudioKeywords: ['zebra', 'z'],
+    rewardSprite: {
+      character: zForZeebraCharacter,
+      idleAnimation: 'celebrate',
+      rewardAnimation: 'celebrate',
+      rewardAudio: SOUND_Z_FOR_ZEEBRA,
+    },
   },
 ];

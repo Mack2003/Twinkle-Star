@@ -38,7 +38,7 @@ export const speakText = (
       translatedText = motherTongue === 'bn' && text.bn ? text.bn : text.en;
     }
 
-    const speechLanguage = motherTongue === 'bn' ? 'bn-IN' : 'en-US';
+    const speechLanguage = options?.language ?? (motherTongue === 'bn' ? 'bn-IN' : 'en-US');
 
     activeSpeechCount++;
 
@@ -47,11 +47,11 @@ export const speakText = (
     };
 
     Speech.speak(translatedText, {
-      language: speechLanguage,
       pitch: 1.0, // 1.0 is normal pitch
       rate: 1.0, // 1.0 is normal speed
       volume: options?.volume ?? Math.max(0.0, Math.min(1.0, voiceVolume)),
       ...options,
+      language: speechLanguage,
       onDone: () => {
         cleanup();
         if (options?.onDone) (options.onDone as any)();

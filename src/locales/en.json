@@ -71,5 +71,7 @@
   "speak_now": "Speak Now",
 
   "hear_the_word": "Hear the Word",
-  "loading_balloon_pop": "Loading Balloon Pop..."
+  "loading_balloon_pop": "Loading Balloon Pop...",
+  "vowels": "Vowels",
+  "consonants": "Consonants"
 }

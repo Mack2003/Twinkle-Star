@@ -3,18 +3,28 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 
 import { zustandStorage } from '@/utils/storage';
 
+export type MotherTongue = 'en' | 'bn';
+
+export const DEFAULT_MOTHER_TONGUE: MotherTongue = 'bn';
+/**
+ * Feature toggle for mother-tongue selection UI (Onboarding & Settings).
+ * Keep false for now so all users default dynamically to Bengali ('bn') while preserving
+ * the dual-language architecture for future English selection re-enablement.
+ */
+export const MOTHER_TONGUE_SELECTION_ENABLED: boolean = false;
+
 interface UserState {
   name: string;
   age: number | null;
   profileImage: string | null;
   hasOnboarded: boolean;
-  motherTongue: 'en' | 'bn';
+  motherTongue: MotherTongue;
   hasLanguageSet: boolean;
   _hasHydrated: boolean; // Ram only
   setUser: (name: string, age: number, profileImage: string) => void;
   setOnboarded: (status: boolean) => void;
   setHasHydrated: (state: boolean) => void;
-  setMotherTongue: (lang: 'en' | 'bn') => void;
+  setMotherTongue: (lang: MotherTongue) => void;
 }
 
 export const useUserStore = create<UserState>()(
@@ -24,8 +34,8 @@ export const useUserStore = create<UserState>()(
       age: null,
       profileImage: null,
       hasOnboarded: false,
-      motherTongue: 'en',
-      hasLanguageSet: false,
+      motherTongue: DEFAULT_MOTHER_TONGUE,
+      hasLanguageSet: !MOTHER_TONGUE_SELECTION_ENABLED,
       _hasHydrated: false,
       setUser: (name, age, profileImage) => set({ name, age, profileImage, hasOnboarded: true }),
       setOnboarded: (status) => set({ hasOnboarded: status }),
@@ -45,7 +55,11 @@ export const useUserStore = create<UserState>()(
         hasLanguageSet: state.hasLanguageSet,
       }),
       onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
+        if (!state) return;
+        if (!MOTHER_TONGUE_SELECTION_ENABLED) {
+          state.setMotherTongue(DEFAULT_MOTHER_TONGUE);
+        }
+        state.setHasHydrated(true);
       },
     },
   ),

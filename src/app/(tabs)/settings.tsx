@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import AvoidingViewScreenWrapper from '@/components/AvoidingViewScreenWrapper';
 import { Colors, ThemeMode } from '@/constants/theme';
 import { useSettingsStore } from '@/store/settingsStore';
-import { useUserStore } from '@/store/userStore';
+import { MOTHER_TONGUE_SELECTION_ENABLED, useUserStore } from '@/store/userStore';
 import { useTranslation } from '@/utils/i18n';
 import { triggerInteraction } from '@/utils/vibrationControl';
 
@@ -68,14 +68,16 @@ export default function SettingsScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
-          onPress={toggleLanguage}
-        >
-          <Text style={[styles.buttonText, { color: currentColors.text }]}>
-            {t('mother_tongue')}: {motherTongue === 'en' ? 'English' : 'Bengali (বাংলা)'}
-          </Text>
-        </TouchableOpacity>
+        {MOTHER_TONGUE_SELECTION_ENABLED && (
+          <TouchableOpacity
+            style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
+            onPress={toggleLanguage}
+          >
+            <Text style={[styles.buttonText, { color: currentColors.text }]}>
+              {t('mother_tongue')}: {motherTongue === 'en' ? 'English' : 'Bengali (বাংলা)'}
+            </Text>
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity
           style={[styles.themeButton, { backgroundColor: currentColors.backgroundSelected }]}
