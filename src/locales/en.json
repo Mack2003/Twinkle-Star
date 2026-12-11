@@ -38,6 +38,13 @@
   "toggle_theme": "Toggle Theme",
   "vibration": "Vibration",
   "tap_sounds": "Tap Sounds",
+  "app_music": "App Music",
+  "music_intensity": "Music Intensity",
+  "upload_photo": "Choose Photo",
+  "change_photo": "Change Photo",
+  "use_default_avatar": "Use Cute Cow",
+  "photo_permission_needed": "Please allow photo access to pick a picture!",
+  "photo_picker_unavailable": "Photo picker needs an updated app build to open.",
   "reset_profile_and_restart": "Reset Profile & Restart",
 
   "go_back": "Go Back",

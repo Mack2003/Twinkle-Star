@@ -51,6 +51,12 @@
       "expo-font",
       "expo-image",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Twinkle Star to choose a profile photo for your learner!"
+        }
+      ],
+      [
         "expo-screen-orientation",
         {
           "initialOrientation": "PORTRAIT"

@@ -36,7 +36,6 @@ export default function OnboardingScreen() {
   const [name, setName] = useState(storedName || '');
   const [age, setAge] = useState(storedAge ? storedAge.toString() : '');
   const [focusedField, setFocusedField] = useState<'name' | 'age' | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const submittingRef = useRef(false);
@@ -73,12 +72,12 @@ export default function OnboardingScreen() {
   }, []);
 
   const finalizeOnboarding = useCallback(
-    (trimmedName: string, parsedAge: number) => {
+    (trimmedName: string, resolvedAge: number | null) => {
       if (fallbackTimerRef.current) {
         clearTimeout(fallbackTimerRef.current);
         fallbackTimerRef.current = null;
       }
-      setUser(trimmedName, parsedAge, 'baby_cow');
+      setUser(trimmedName, resolvedAge, 'baby_cow');
       router.replace('/(tabs)/home' as any);
     },
     [setUser],
@@ -94,15 +93,10 @@ export default function OnboardingScreen() {
     }
 
     const trimmedName = name.trim();
-    const parsedAge = parseInt(age.trim(), 10);
+    const rawAge = age.trim();
+    const parsedAge = rawAge ? parseInt(rawAge, 10) : NaN;
+    const resolvedAge = !Number.isNaN(parsedAge) && parsedAge > 0 ? parsedAge : null;
 
-    if (!trimmedName || !age.trim() || Number.isNaN(parsedAge) || parsedAge <= 0) {
-      triggerInteraction('error');
-      setErrorMessage(t('please_enter_both_name_and_age'));
-      return;
-    }
-
-    setErrorMessage(null);
     submittingRef.current = true;
     setIsSubmitting(true);
     triggerInteraction('click');
@@ -111,7 +105,7 @@ export default function OnboardingScreen() {
     const completeOnce = () => {
       if (hasCompleted) return;
       hasCompleted = true;
-      finalizeOnboarding(trimmedName, parsedAge);
+      finalizeOnboarding(trimmedName, resolvedAge);
     };
 
     fallbackTimerRef.current = setTimeout(completeOnce, GETTING_UP_FALLBACK_MS);
@@ -207,10 +201,7 @@ export default function OnboardingScreen() {
               editable={!isSubmitting}
               onFocus={() => setFocusedField('name')}
               onBlur={() => setFocusedField((prev) => (prev === 'name' ? null : prev))}
-              onChangeText={(text) => {
-                setName(text);
-                if (errorMessage) setErrorMessage(null);
-              }}
+              onChangeText={setName}
               returnKeyType="next"
             />
           </View>
@@ -235,15 +226,10 @@ export default function OnboardingScreen() {
               editable={!isSubmitting}
               onFocus={() => setFocusedField('age')}
               onBlur={() => setFocusedField((prev) => (prev === 'age' ? null : prev))}
-              onChangeText={(text) => {
-                setAge(text);
-                if (errorMessage) setErrorMessage(null);
-              }}
+              onChangeText={setAge}
               returnKeyType="done"
             />
           </View>
-
-          {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
 
           <Button3D
             backgroundColor={isSubmitting ? '#FFE07A' : '#FFD13B'}
@@ -398,13 +384,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: '#2B303A',
     paddingRight: 8,
-  },
-  errorText: {
-    fontFamily: AppFonts.Mogra,
-    fontSize: 14,
-    color: StaticColors.Red,
-    textAlign: 'center',
-    marginBottom: 10,
   },
   saveButtonContainer: {
     width: '100%',

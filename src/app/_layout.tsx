@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated';
 
+import { setStaticMusicRoute } from '@/audio/MusicManager';
 import { CRITICAL_STARTUP_FONTS } from '@/constants/startupAssets';
 import {
   preloadHighPriorityStartupAssets,
@@ -22,6 +23,16 @@ configureReanimatedLogger({
 
 // Prevent the splash screen from auto-hiding until every high-priority asset is loaded.
 SplashScreen.preventAutoHideAsync();
+
+function StaticBackgroundMusicCoordinator() {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setStaticMusicRoute(pathname);
+  }, [pathname]);
+
+  return null;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(CRITICAL_STARTUP_FONTS);
@@ -56,9 +67,12 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" options={{ title: 'Welcome' }} />
-      <Stack.Screen name="(tabs)" options={{ title: 'Main' }} />
-    </Stack>
+    <>
+      <StaticBackgroundMusicCoordinator />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" options={{ title: 'Welcome' }} />
+        <Stack.Screen name="(tabs)" options={{ title: 'Main' }} />
+      </Stack>
+    </>
   );
 }

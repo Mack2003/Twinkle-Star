@@ -8,6 +8,7 @@ interface Button3DProps {
   depth?: number;
   borderRadius?: number;
   disabled?: boolean;
+  accessibilityLabel?: string;
   children: React.ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
   innerStyle?: StyleProp<ViewStyle>;
@@ -20,6 +21,7 @@ export default function Button3D({
   depth = 6,
   borderRadius = 30,
   disabled = false,
+  accessibilityLabel,
   children,
   containerStyle,
   innerStyle,
@@ -47,6 +49,8 @@ export default function Button3D({
   return (
     <Pressable
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       onPress={onPress}

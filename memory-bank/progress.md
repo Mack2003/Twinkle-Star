@@ -3,11 +3,11 @@
 ## Completed & Working
 
 - **Onboarding & Profile**:
-  - Light theme-matched onboarding screen (`src/app/index.tsx`) with `WelcomeBackgroundWatermark`, global `Mogra` typography, mother-tongue selection (`en` / `bn`), `baby-cow` Skia sprite (`leaning` → `idle` → click-locked `gettingup` transition on Save & Continue), and learner profile (`name`, `age`) persisted via `useUserStore`.
+  - Light theme-matched onboarding screen (`src/app/index.tsx`) with `WelcomeBackgroundWatermark`, global `Mogra` typography, mother-tongue selection (`en` / `bn`), `baby-cow` Skia sprite (`leaning` → `idle` → click-locked `gettingup` transition on Save & Continue), and optional learner profile (`name`, `age: number | null`) persisted via `useUserStore` (with `'---'` empty display in Settings).
 - **Navigation & Shell**:
-  - Expo Router stack (`src/app/_layout.tsx`) with `LilitaOne` font loading, Reanimated strict-mode logger config, splash-gated `preloadHighPriorityStartupAssets()` + non-blocking `warmDeferredBackgroundAssets()` (`src/constants/startupAssets.ts`, `src/utils/startupLoader.ts`), preloaded/primed SFX (`src/utils/audioControl.ts`), and `(tabs)` (`home`, `game`, `settings`).
+  - Expo Router stack (`src/app/_layout.tsx`) with `LilitaOne` font loading, Reanimated strict-mode logger config, splash-gated `preloadHighPriorityStartupAssets()` + non-blocking `warmDeferredBackgroundAssets()` (`src/constants/startupAssets.ts`, `src/utils/startupLoader.ts`), preloaded/primed SFX (`src/utils/audioControl.ts`), route-aware faint ambient music (`src/audio/MusicManager.ts`), and `(tabs)` (`home`, `game`, `settings`).
 - **Home Screen (`src/app/(tabs)/home.tsx`)**:
-  - Header with avatar, localized greeting (`useTranslation()`), and Settings shortcut.
+  - Header with tappable profile avatar (defaults to `CARTOON_BABBYCOW_LEARN_ALPHABET` and navigates to Settings), localized greeting (`useTranslation()`), and Settings shortcut.
   - Background watermark layer (`HomeBackgroundWatermark`).
   - Sliding learning-language toggle (`LearningLanguageToggle`) backed by `useSettingsStore().learningLanguage`.
   - 2-column title-only compact `MenuCard` grid (`Learn Alphabets`, language-reactive `Draw English/Bengali Letters` → `/drawing/letters`, `Learn Numbers`, `Drawing Fun` → `/drawing`, `Poetry & Games`, `Word Explorer`) with language-reactive cow (alphabets) and bear (numbers) artwork.
@@ -24,7 +24,7 @@
   - `src/app/games/pop-baloon-to-make-word.tsx` (balloon pop word game).
   - `src/app/(tabs)/game.tsx` (Skia canvas interactive playground with `ScoreCounter` and `FallingCircles`).
 - **Settings (`src/app/(tabs)/settings.tsx`)**:
-  - Mother tongue switch, Light/Dark theme toggle, vibration toggle, tap sound toggle, profile reset.
+  - Kid-friendly circular profile preview with `expo-image-picker` 1:1 cropped photo upload (`src/utils/profileAvatar.ts`) and separated default-cow restore, mother tongue switch (guarded by `MOTHER_TONGUE_SELECTION_ENABLED`), Light/Dark theme toggle, vibration toggle, tap sound toggle, app music toggle, music intensity slider (`SimpleSlider`), and profile reset.
 
 ## Placeholder / Pending Implementation
 

@@ -16,7 +16,6 @@ import HomeBackgroundWatermark from '@/components/HomeBackgroundWatermark';
 import LearningLanguageToggle from '@/components/LearningLanguageToggle';
 import MenuCard from '@/components/MenuCard';
 import {
-  BACKGROUNDIMAGE_FOREST_DARK,
   CARTOON_BABBYCOW_LEARN_ALPHABET,
   CARTOON_BABBYCOW_LEARN_ALPHABET_BENGALI,
   CARTOON_TADDYBARE_LEARN_NUMBERS,
@@ -31,17 +30,18 @@ import { Colors, ThemeMode } from '@/constants/theme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useUserStore } from '@/store/userStore';
 import { useTranslation } from '@/utils/i18n';
+import { hasCustomProfileImage, resolveProfileAvatarSource } from '@/utils/profileAvatar';
 import { triggerInteraction } from '@/utils/vibrationControl';
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
-  const { name } = useUserStore();
+  const { name, profileImage, setProfileImage } = useUserStore();
   const { theme, learningLanguage, setLearningLanguage } = useSettingsStore();
   const currentColors = Colors[theme];
   const { t } = useTranslation();
 
-  // Using the requested dummy image
-  const dummyAvatar = BACKGROUNDIMAGE_FOREST_DARK;
+  const hasCustomAvatar = hasCustomProfileImage(profileImage);
+  const avatarSource = resolveProfileAvatarSource(profileImage);
 
   const isBengali = learningLanguage === 'bengali';
   const alphabetImage = isBengali
@@ -63,7 +63,24 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Image source={dummyAvatar} style={styles.avatar} contentFit="cover" />
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t('settings')}
+            hitSlop={10}
+            activeOpacity={0.8}
+            onPress={triggerInteraction(() => router.push('/(tabs)/settings'), 'click')}
+          >
+            <Image
+              source={avatarSource}
+              style={styles.avatar}
+              contentFit="cover"
+              onError={() => {
+                if (hasCustomAvatar) {
+                  setProfileImage(null);
+                }
+              }}
+            />
+          </TouchableOpacity>
           <Text
             style={[
               styles.headerName,
@@ -184,12 +201,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     marginRight: 12,
-    borderWidth: 2,
+    borderWidth: 2.5,
     borderColor: '#FFD700',
+    backgroundColor: '#FFFFFF',
   },
   headerName: {
     fontSize: 22,

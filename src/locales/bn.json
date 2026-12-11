@@ -25,7 +25,7 @@
   "lets_get_started": "চলো শুরু করি!",
   "enter_your_name": "তোমার নাম লেখো",
   "enter_your_age": "তোমার বয়স লেখো",
-  "save_and_continue": "সংরক্ষণ করো এবং এগিয়ে যাও",
+  "save_and_continue": "চলোওওও",
   "avatar": "অবতার",
   "please_enter_both_name_and_age": "দয়া করে নাম এবং বয়স দুটিই লেখো!",
 
@@ -38,6 +38,13 @@
   "toggle_theme": "থিম পরিবর্তন",
   "vibration": "কম্পন",
   "tap_sounds": "শব্দ",
+  "app_music": "অ্যাপ মিউজিক",
+  "music_intensity": "মিউজিকের মাত্রা",
+  "upload_photo": "ছবি বেছে নাও",
+  "change_photo": "ছবি বদলাও",
+  "use_default_avatar": "গরুর ছবি রাখো",
+  "photo_permission_needed": "ছবি বেছে নিতে গ্যালারির অনুমতি দাও!",
+  "photo_picker_unavailable": "ছবি বাছাই করতে অ্যাপটির নতুন বিল্ড প্রয়োজন।",
   "reset_profile_and_restart": "প্রোফাইল রিসেট এবং রিস্টার্ট",
 
   "go_back": "ফিরে যাও",

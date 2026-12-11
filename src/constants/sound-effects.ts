@@ -26,3 +26,4 @@ export const SOUND_U_FOR_UBMRELLA = require('@/assets/audio/u-for-ubmrella-sprit
 export const SOUND_CHILDREN_YEAH_SOUND_ONWINE = require('@/assets/audio/children-yea-sound-onwine.mp3');
 export const SOUND_TAP = require('@/assets/audio/tap-sound.mp3');
 export const SOUND_SILENCE_KEEPALIVE = require('@/assets/audio/silence-keepalive.wav');
+export const SOUND_STATIC_BACKGROUND_MUSIC = require('@/assets/audio/static-background-music.opus');

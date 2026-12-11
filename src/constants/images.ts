@@ -49,4 +49,5 @@ export const SPRITE_Z_FOR_ZEEBRA = require('@/assets/sprites/z-for-zeebra-sprite
 export const SPRITE_U_FOR_UBMRELLA = require('@/assets/sprites/u-for-ubmrella-sprite.webp');
 export const SPRITE_BABY_COW = require('@/assets/sprites/baby-cow.webp');
 export const SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE = require('@/assets/sprites/blue-taddy-bear-animation-sprite.webp');
+export const SPRITE_SPEAK_LISTEN = require('@/assets/sprites/speak-listen-sprite.webp');
 export const SPRITE_YELLOWISH_BALLOON_SPRITESHEET = require('@/assets/sprites/spritesheet-balloon-floating-yellowis.png');

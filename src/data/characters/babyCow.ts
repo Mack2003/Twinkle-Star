@@ -19,23 +19,23 @@ export const babyCowCharacter: CharacterConfig = {
     leaning: {
       source: SPRITE_BABY_COW,
       startFrame: 0,
-      endFrame: 34,
+      endFrame: 38,
       loop: false,
       fps: 12,
     },
     // 035..060 (26 frames): getting-up transition played on Save & Continue
     gettingup: {
       source: SPRITE_BABY_COW,
-      startFrame: 35,
-      endFrame: 60,
+      startFrame: 39,
+      endFrame: 70,
       loop: false,
       fps: 12,
     },
     // 061..121 (61 frames): sitting idle loop
     idle: {
       source: SPRITE_BABY_COW,
-      startFrame: 61,
-      endFrame: 121,
+      startFrame: 71,
+      endFrame: 141,
       loop: true,
       fps: 12,
     },

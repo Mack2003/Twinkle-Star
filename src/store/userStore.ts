@@ -21,7 +21,8 @@ interface UserState {
   motherTongue: MotherTongue;
   hasLanguageSet: boolean;
   _hasHydrated: boolean; // Ram only
-  setUser: (name: string, age: number, profileImage: string) => void;
+  setUser: (name: string, age: number | null, profileImage: string) => void;
+  setProfileImage: (profileImage: string | null) => void;
   setOnboarded: (status: boolean) => void;
   setHasHydrated: (state: boolean) => void;
   setMotherTongue: (lang: MotherTongue) => void;
@@ -38,6 +39,7 @@ export const useUserStore = create<UserState>()(
       hasLanguageSet: !MOTHER_TONGUE_SELECTION_ENABLED,
       _hasHydrated: false,
       setUser: (name, age, profileImage) => set({ name, age, profileImage, hasOnboarded: true }),
+      setProfileImage: (profileImage) => set({ profileImage }),
       setOnboarded: (status) => set({ hasOnboarded: status }),
       setHasHydrated: (state) => set({ _hasHydrated: state }),
       setMotherTongue: (lang) => set({ motherTongue: lang, hasLanguageSet: true }),

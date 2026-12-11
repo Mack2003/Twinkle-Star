@@ -14,6 +14,8 @@ interface SettingsState {
   soundEnabled: boolean;
   sfxVolume: number;
   voiceVolume: number;
+  musicEnabled: boolean;
+  musicVolume: number;
 
   // Transient state (Plain RAM - won't be saved to storage)
   isMusicPlaying: boolean;
@@ -25,6 +27,8 @@ interface SettingsState {
   setSoundEnabled: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
   setVoiceVolume: (volume: number) => void;
+  setMusicEnabled: (enabled: boolean) => void;
+  setMusicVolume: (volume: number) => void;
   setMusicPlaying: (playing: boolean) => void;
 }
 
@@ -37,6 +41,8 @@ export const useSettingsStore = create<SettingsState>()(
       soundEnabled: true,
       sfxVolume: 0.8,
       voiceVolume: 1.0,
+      musicEnabled: true,
+      musicVolume: 0.4,
       isMusicPlaying: true,
 
       setTheme: (theme) => set({ theme }),
@@ -45,6 +51,8 @@ export const useSettingsStore = create<SettingsState>()(
       setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
       setSfxVolume: (sfxVolume) => set({ sfxVolume }),
       setVoiceVolume: (voiceVolume) => set({ voiceVolume }),
+      setMusicEnabled: (enabled) => set({ musicEnabled: enabled }),
+      setMusicVolume: (volume) => set({ musicVolume: Math.max(0, Math.min(1, volume)) }),
       setMusicPlaying: (playing) => set({ isMusicPlaying: playing }),
     }),
     {
@@ -59,6 +67,8 @@ export const useSettingsStore = create<SettingsState>()(
         soundEnabled: state.soundEnabled,
         sfxVolume: state.sfxVolume,
         voiceVolume: state.voiceVolume,
+        musicEnabled: state.musicEnabled,
+        musicVolume: state.musicVolume,
       }),
     },
   ),

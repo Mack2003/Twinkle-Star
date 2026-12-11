@@ -92,6 +92,8 @@ export interface AnimatedSpriteProps {
   onAnimationEnd?: () => void;
   /** Callback fired once the sprite texture image is decoded and ready to render */
   onReady?: () => void;
+  /** Optional pre-decoded shared SkImage (skips duplicate per-instance useImage decoding) */
+  imageOverride?: SkImage | null;
 }
 
 export default function AnimatedSprite({
@@ -108,6 +110,7 @@ export default function AnimatedSprite({
   style,
   onAnimationEnd,
   onReady,
+  imageOverride,
 }: AnimatedSpriteProps) {
   // Extract the specific animation config
   const activeAnimConfig = character.animations[animation];
@@ -118,7 +121,8 @@ export default function AnimatedSprite({
 
   const { source, loop = true } = activeAnimConfig || {};
 
-  const nextImage = useImage(source);
+  const hookedImage = useImage(imageOverride ? null : source);
+  const nextImage = imageOverride ?? hookedImage;
 
   // Retain the last valid image/config to prevent flickering while the new image loads
   const lastValidImage = useRef<SkImage | null>(null);

@@ -22,12 +22,14 @@ import AnimatedSprite from '@/components/AnimatedSprite';
 import Button3D from '@/components/Button3D';
 import LetterNavArrowButton from '@/components/LetterNavArrowButton';
 import PageLoader from '@/components/PageLoader';
+import { SpeakListenButton } from '@/components/SpeakListenSprite';
 import {
   BENGALI_LETTERS_BACKGROUND,
   BOOK_KNOW_YOUR_ALPHABET,
   DRAW_PAINT_BOARD_CUTOUT,
   ENGLISH_LETTERS_BACKGROUND,
   SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE,
+  SPRITE_SPEAK_LISTEN,
 } from '@/constants/images';
 import { SOUND_CHILDREN_YEAH_SOUND_ONWINE } from '@/constants/sound-effects';
 import { AppFonts, StaticColors } from '@/constants/theme';
@@ -497,6 +499,7 @@ export default function LearnAbcdScreen() {
   const loaderAssets = Array.from(
     new Set([
       SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE,
+      SPRITE_SPEAK_LISTEN,
       DRAW_PAINT_BOARD_CUTOUT,
       backgroundImage,
       ...currentAlphabetLessons.flatMap((lesson) =>
@@ -681,42 +684,29 @@ export default function LearnAbcdScreen() {
 
               {/* Bottom Line Action Buttons */}
               <View style={styles.bottomActionRow}>
-                <Button3D
-                  backgroundColor={isListening ? '#FF3B30' : '#0C7785'}
-                  shadowColor={isListening ? '#C62828' : '#084E57'}
-                  depth={6}
-                  borderRadius={28}
+                <SpeakListenButton
+                  mode="speak"
+                  label={isListening ? t('listening') : t('speak_now')}
+                  active={isListening}
+                  playing={hasAssetsLoaded && !isFinished && !isRewardActive}
                   onPress={() => {
                     triggerInteraction('click');
                     stopSpeaking();
                     void handleStartListening();
                   }}
                   containerStyle={styles.bottomBtnContainer}
-                  innerStyle={styles.bottomBtnInner}
-                >
-                  <Ionicons name="mic" size={22} color="#FFF" style={styles.btnIcon} />
-                  <Text style={styles.speakBtnText} numberOfLines={1}>
-                    {isListening ? t('listening') : t('speak_now')}
-                  </Text>
-                </Button3D>
+                />
 
-                <Button3D
-                  backgroundColor="#00E5FF"
-                  shadowColor="#0097A7"
-                  depth={6}
-                  borderRadius={28}
+                <SpeakListenButton
+                  mode="listen"
+                  label={t('hear_letter')}
+                  playing={hasAssetsLoaded && !isFinished && !isRewardActive}
                   onPress={() => {
                     triggerInteraction('click');
                     speakText(currentLesson.hintSpeech);
                   }}
                   containerStyle={styles.bottomBtnContainer}
-                  innerStyle={styles.bottomBtnInner}
-                >
-                  <Ionicons name="volume-high" size={22} color="#000" style={styles.btnIcon} />
-                  <Text style={styles.btnText} numberOfLines={1}>
-                    {t('hear_letter')}
-                  </Text>
-                </Button3D>
+                />
 
                 <LetterNavArrowButton
                   direction="prev"
@@ -920,26 +910,12 @@ const styles = StyleSheet.create({
   bottomBtnContainer: {
     flex: 1,
     maxWidth: 220,
-    height: 58,
-  },
-  bottomBtnInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  btnIcon: {
-    marginRight: 8,
+    height: 64,
   },
   btnText: {
     fontSize: 15,
     fontWeight: 'bold',
     color: '#000',
-  },
-  speakBtnText: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
   },
   finishedWrapper: {
     flex: 1,
