@@ -26,6 +26,7 @@ function createBnLesson({
 
   return {
     letter,
+    spokenLetter,
     category,
     openingSpeech: {
       en: `${spoken} is for ${word}! Can you say ${word}?`,

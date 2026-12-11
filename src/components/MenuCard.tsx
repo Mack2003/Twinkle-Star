@@ -1,22 +1,33 @@
-import { ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import Button3D from '@/components/Button3D';
+import { AppFonts } from '@/constants/theme';
 import { adjustColor } from '@/utils/color';
 import { triggerInteraction } from '@/utils/vibrationControl';
 
 interface MenuCardProps {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   color: string;
   imageSource: ImageSourcePropType;
+  compact?: boolean;
+  containerStyle?: StyleProp<ViewStyle>;
   onPress: () => void;
 }
 
-export default function MenuCard({ title, subtitle, color, imageSource, onPress }: MenuCardProps) {
+export default function MenuCard({
+  title,
+  subtitle,
+  color,
+  imageSource,
+  compact = false,
+  containerStyle,
+  onPress,
+}: MenuCardProps) {
   const shadowColor = adjustColor(color, 0.25);
 
   return (
@@ -25,11 +36,15 @@ export default function MenuCard({ title, subtitle, color, imageSource, onPress 
       backgroundColor={color}
       shadowColor={shadowColor}
       depth={6}
-      borderRadius={28}
-      containerStyle={styles.cardContainer}
-      innerStyle={styles.cardInner}
+      borderRadius={compact ? 24 : 28}
+      containerStyle={[
+        styles.cardContainer,
+        compact && styles.cardContainerCompact,
+        containerStyle,
+      ]}
+      innerStyle={[styles.cardInner, compact && styles.cardInnerCompact]}
     >
-      <View style={styles.imageWrapper}>
+      <View style={[styles.imageWrapper, compact && styles.imageWrapperCompact]}>
         <Image source={imageSource} style={styles.image} contentFit="cover" />
         <LinearGradient
           colors={[
@@ -41,15 +56,24 @@ export default function MenuCard({ title, subtitle, color, imageSource, onPress 
           locations={[0, 0.35, 0.72, 1]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
-          style={styles.gradientOverlay}
+          style={[styles.gradientOverlay, compact && styles.gradientOverlayCompact]}
         >
           <View style={styles.textContainer}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.subtitle} numberOfLines={2}>
-              {subtitle}
+            <Text style={[styles.title, compact && styles.titleCompact]} numberOfLines={2}>
+              {title}
             </Text>
+            {Boolean(subtitle) && (
+              <Text style={styles.subtitle} numberOfLines={2}>
+                {subtitle}
+              </Text>
+            )}
           </View>
-          <Ionicons name="chevron-forward" size={24} color="#FFF" style={styles.icon} />
+          <Ionicons
+            name="chevron-forward"
+            size={compact ? 18 : 24}
+            color="#FFF"
+            style={styles.icon}
+          />
         </LinearGradient>
       </View>
     </Button3D>
@@ -62,9 +86,15 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     marginVertical: 8,
   },
+  cardContainerCompact: {
+    marginVertical: 0,
+  },
   cardInner: {
     padding: 6,
     overflow: 'hidden',
+  },
+  cardInnerCompact: {
+    padding: 5,
   },
   imageWrapper: {
     flex: 1,
@@ -72,6 +102,9 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     overflow: 'hidden',
     position: 'relative',
+  },
+  imageWrapperCompact: {
+    borderRadius: 19,
   },
   image: {
     width: '100%',
@@ -89,9 +122,14 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
   },
+  gradientOverlayCompact: {
+    paddingTop: 34,
+    paddingBottom: 11,
+    paddingHorizontal: 11,
+  },
   textContainer: {
     flex: 1,
-    marginRight: 10,
+    marginRight: 6,
   },
   title: {
     fontSize: 22,
@@ -101,6 +139,13 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0, 0, 0, 0.45)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
+  },
+  titleCompact: {
+    fontFamily: AppFonts.Mogra,
+    fontWeight: 'normal',
+    fontSize: 16,
+    lineHeight: 20,
+    marginBottom: 0,
   },
   subtitle: {
     fontSize: 14,

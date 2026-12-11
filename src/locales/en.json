@@ -73,5 +73,13 @@
   "hear_the_word": "Hear the Word",
   "loading_balloon_pop": "Loading Balloon Pop...",
   "vowels": "Vowels",
-  "consonants": "Consonants"
+  "consonants": "Consonants",
+  "draw_alphabets": "Draw Alphabets",
+  "draw_english_alphabets": "Draw English Letters",
+  "draw_english_alphabets_subtitle": "Trace A, B, C... over the guide!",
+  "draw_bengali_alphabets": "Draw Bengali Letters",
+  "draw_bengali_alphabets_subtitle": "Trace অ, আ, ই... over the guide!",
+  "trace_over_the_letter": "Trace over the letter outline!",
+  "confirm": "Confirm",
+  "clear": "Clear"
 }

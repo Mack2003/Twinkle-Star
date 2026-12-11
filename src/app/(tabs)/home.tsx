@@ -1,4 +1,11 @@
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -17,6 +24,8 @@ import {
   CARTTON_BRUSH_DRAW_AND_FUN,
   CARTOON_BLUE_BARE_LISTEN_AND_LEARN_POEMS,
   CARTOON_GIRL_EXPLORE_AND_LEARN_WORDS,
+  DRAW_LATTER_BENGALI,
+  PENCIL_DRAW_YOUR_ALPHABET,
 } from '@/constants/images';
 import { Colors, ThemeMode } from '@/constants/theme';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -25,6 +34,7 @@ import { useTranslation } from '@/utils/i18n';
 import { triggerInteraction } from '@/utils/vibrationControl';
 
 export default function HomeScreen() {
+  const { width } = useWindowDimensions();
   const { name } = useUserStore();
   const { theme, learningLanguage, setLearningLanguage } = useSettingsStore();
   const currentColors = Colors[theme];
@@ -33,14 +43,18 @@ export default function HomeScreen() {
   // Using the requested dummy image
   const dummyAvatar = BACKGROUNDIMAGE_FOREST_DARK;
 
-  const alphabetImage =
-    learningLanguage === 'bengali'
-      ? CARTOON_BABBYCOW_LEARN_ALPHABET_BENGALI
-      : CARTOON_BABBYCOW_LEARN_ALPHABET;
-  const numbersImage =
-    learningLanguage === 'bengali'
-      ? CARTOON_TADDYBARE_LEARN_NUMBERS_BENGALI
-      : CARTOON_TADDYBARE_LEARN_NUMBERS;
+  const isBengali = learningLanguage === 'bengali';
+  const alphabetImage = isBengali
+    ? CARTOON_BABBYCOW_LEARN_ALPHABET_BENGALI
+    : CARTOON_BABBYCOW_LEARN_ALPHABET;
+  const numbersImage = isBengali
+    ? CARTOON_TADDYBARE_LEARN_NUMBERS_BENGALI
+    : CARTOON_TADDYBARE_LEARN_NUMBERS;
+  const drawLettersImage = isBengali ? DRAW_LATTER_BENGALI : PENCIL_DRAW_YOUR_ALPHABET;
+  const drawLettersTitle = isBengali ? t('draw_bengali_alphabets') : t('draw_english_alphabets');
+
+  const cardSize = Math.floor((width - 40 - 12) / 2);
+  const compactCardStyle = { width: cardSize, height: cardSize };
 
   return (
     <AvoidingViewScreenWrapper backgroundColor={currentColors.background}>
@@ -70,48 +84,66 @@ export default function HomeScreen() {
         {/* Learning Language Toggle */}
         <LearningLanguageToggle value={learningLanguage} onChange={setLearningLanguage} />
 
-        {/* Menu Cards */}
-        <MenuCard
-          title={t('learn_alphabets')}
-          subtitle={t('learn_alphabets_subtitle')}
-          color="#FFD13B" // Yellow
-          imageSource={alphabetImage}
-          onPress={() =>
-            router.push({ pathname: '/learn-alphabets', params: { lang: learningLanguage } })
-          }
-        />
+        {/* 2-per-row Title-Only Menu Cards */}
+        <View style={styles.cardsGrid}>
+          <MenuCard
+            compact
+            containerStyle={compactCardStyle}
+            title={t('learn_alphabets')}
+            color="#FFD13B" // Yellow
+            imageSource={alphabetImage}
+            onPress={() =>
+              router.push({ pathname: '/learn-alphabets', params: { lang: learningLanguage } })
+            }
+          />
 
-        <MenuCard
-          title={t('learn_numbers')}
-          subtitle={t('learn_numbers_subtitle')}
-          color="#0099FF" // Blue
-          imageSource={numbersImage}
-          onPress={() => {}}
-        />
+          <MenuCard
+            compact
+            containerStyle={compactCardStyle}
+            title={drawLettersTitle}
+            color="#FF9800" // Orange
+            imageSource={drawLettersImage}
+            onPress={() =>
+              router.push({ pathname: '/drawing/letters', params: { lang: learningLanguage } })
+            }
+          />
 
-        <MenuCard
-          title={t('drawing_fun')}
-          subtitle={t('drawing_fun_subtitle')}
-          color="#00B55B" // Green
-          imageSource={CARTTON_BRUSH_DRAW_AND_FUN}
-          onPress={() => {}}
-        />
+          <MenuCard
+            compact
+            containerStyle={compactCardStyle}
+            title={t('learn_numbers')}
+            color="#0099FF" // Blue
+            imageSource={numbersImage}
+            onPress={() => {}}
+          />
 
-        <MenuCard
-          title={t('poetry_and_games')}
-          subtitle={t('poetry_and_games_subtitle')}
-          color="#FF3333" // Red
-          imageSource={CARTOON_BLUE_BARE_LISTEN_AND_LEARN_POEMS}
-          onPress={() => {}}
-        />
+          <MenuCard
+            compact
+            containerStyle={compactCardStyle}
+            title={t('drawing_fun')}
+            color="#00B55B" // Green
+            imageSource={CARTTON_BRUSH_DRAW_AND_FUN}
+            onPress={() => router.push('/drawing')}
+          />
 
-        <MenuCard
-          title={t('word_explorer')}
-          subtitle={t('word_explorer_subtitle')}
-          color="#A32CC4" // Purple
-          imageSource={CARTOON_GIRL_EXPLORE_AND_LEARN_WORDS}
-          onPress={() => {}}
-        />
+          <MenuCard
+            compact
+            containerStyle={compactCardStyle}
+            title={t('poetry_and_games')}
+            color="#FF3333" // Red
+            imageSource={CARTOON_BLUE_BARE_LISTEN_AND_LEARN_POEMS}
+            onPress={() => {}}
+          />
+
+          <MenuCard
+            compact
+            containerStyle={compactCardStyle}
+            title={t('word_explorer')}
+            color="#A32CC4" // Purple
+            imageSource={CARTOON_GIRL_EXPLORE_AND_LEARN_WORDS}
+            onPress={() => {}}
+          />
+        </View>
 
         {/* Weekly Star Progress */}
         <View style={styles.progressContainer}>
@@ -166,6 +198,12 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 40,
+  },
+  cardsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 6,
   },
   progressContainer: {
     backgroundColor: '#E0E1E6',

@@ -4,7 +4,6 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import * as ScreenOrientation from 'expo-screen-orientation';
 import Animated, {
   BounceIn,
   cancelAnimation,
@@ -18,14 +17,15 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { G, Path } from 'react-native-svg';
 
 import AnimatedSprite from '@/components/AnimatedSprite';
 import Button3D from '@/components/Button3D';
+import LetterNavArrowButton from '@/components/LetterNavArrowButton';
 import PageLoader from '@/components/PageLoader';
 import {
   BENGALI_LETTERS_BACKGROUND,
   BOOK_KNOW_YOUR_ALPHABET,
+  DRAW_PAINT_BOARD_CUTOUT,
   ENGLISH_LETTERS_BACKGROUND,
   SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE,
 } from '@/constants/images';
@@ -44,6 +44,10 @@ import {
   SyncedAudioSession,
 } from '@/utils/audioControl';
 import { useTranslation } from '@/utils/i18n';
+import {
+  lockLandscapeOrientation,
+  schedulePortraitOrientationRestore,
+} from '@/utils/orientationLock';
 import { speakText, stopSpeaking } from '@/utils/speech';
 import {
   isSpeechRecognitionSupported,
@@ -58,99 +62,6 @@ const DEFAULT_REWARD_SPRITE: LessonSpriteConfig = {
   rewardAnimation: 'markingLatterOnBoard',
   rewardAudio: SOUND_CHILDREN_YEAH_SOUND_ONWINE,
 };
-
-interface LetterNavArrowButtonProps {
-  direction: 'prev' | 'next';
-  letter: string;
-  disabled?: boolean;
-  onPress: () => void;
-}
-
-/**
- * Tactile letter navigation button showing the target (or frozen current) alphabet letter
- * paired with a thick rounded Mogra-inspired SVG arrow. Only the arrow pulses when active.
- */
-function LetterNavArrowButton({
-  direction,
-  letter,
-  disabled = false,
-  onPress,
-}: LetterNavArrowButtonProps) {
-  const pulseScale = useSharedValue(1);
-
-  useEffect(() => {
-    if (disabled) {
-      cancelAnimation(pulseScale);
-      pulseScale.value = 1;
-      return;
-    }
-
-    pulseScale.value = withRepeat(
-      withSequence(
-        withTiming(1.15, { duration: 700, easing: Easing.inOut(Easing.sin) }),
-        withTiming(0.92, { duration: 700, easing: Easing.inOut(Easing.sin) }),
-      ),
-      -1,
-      true,
-    );
-
-    return () => {
-      cancelAnimation(pulseScale);
-    };
-  }, [disabled, pulseScale]);
-
-  const pulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulseScale.value }],
-  }));
-
-  const inkColor = disabled ? '#7B828E' : '#2B1800';
-  const arrow = (
-    <Animated.View style={pulseStyle}>
-      <Svg width={24} height={24} viewBox="0 0 36 36">
-        <G transform={direction === 'prev' ? 'translate(36, 0) scale(-1, 1)' : undefined}>
-          <Path
-            d="M6 14.5 H17 V8.5 L29 18 L17 27.5 V21.5 H6 Z"
-            fill={inkColor}
-            stroke={inkColor}
-            strokeWidth={4.5}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        </G>
-      </Svg>
-    </Animated.View>
-  );
-  const label = (
-    <Text style={[styles.arrowNavLetter, { color: inkColor }]} numberOfLines={1}>
-      {letter}
-    </Text>
-  );
-
-  return (
-    <Button3D
-      backgroundColor={disabled ? '#DCE1EA' : '#FFD700'}
-      shadowColor={disabled ? '#A8B0BE' : '#B39700'}
-      depth={6}
-      borderRadius={26}
-      disabled={disabled}
-      onPress={onPress}
-      containerStyle={styles.arrowNavBtnContainer}
-      innerStyle={[styles.arrowNavBtnInner, disabled && styles.arrowNavBtnFrozen]}
-    >
-      {direction === 'prev' ? (
-        <>
-          {arrow}
-          {label}
-        </>
-      ) : (
-        <>
-          {label}
-          {arrow}
-        </>
-      )}
-    </Button3D>
-  );
-}
 
 export default function LearnAbcdScreen() {
   const { width, height } = useWindowDimensions();
@@ -207,9 +118,9 @@ export default function LearnAbcdScreen() {
   // Lock screen to horizontal/landscape while practicing alphabets and restore portrait on exit
   useFocusEffect(
     useCallback(() => {
-      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
+      lockLandscapeOrientation();
       return () => {
-        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+        schedulePortraitOrientationRestore();
       };
     }, []),
   );
@@ -224,6 +135,29 @@ export default function LearnAbcdScreen() {
 
   // Shared value for the shrinking animation
   const letterScale = useSharedValue(1);
+  // Shared value for gentle GPU-only breathing pulse on the top-right drawing shortcut image
+  const traceImagePulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (!hasAssetsLoaded || isFinished || isRewardActive) {
+      cancelAnimation(traceImagePulse);
+      traceImagePulse.value = 1;
+      return;
+    }
+
+    traceImagePulse.value = withRepeat(
+      withSequence(
+        withTiming(1.13, { duration: 750, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0.94, { duration: 750, easing: Easing.inOut(Easing.sin) }),
+      ),
+      -1,
+      true,
+    );
+
+    return () => {
+      cancelAnimation(traceImagePulse);
+    };
+  }, [hasAssetsLoaded, isFinished, isRewardActive, traceImagePulse]);
 
   useEffect(() => {
     isMounted.current = true;
@@ -528,11 +462,18 @@ export default function LearnAbcdScreen() {
     transform: [{ scale: letterScale.value }],
   }));
 
+  const animatedTraceImageStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: traceImagePulse.value }],
+  }));
+
   const usableWidth = Math.max(320, width - 20);
   const bearWidth = 140;
   const stageHeight = Math.max(142, Math.min(height * 0.44, 188));
   const maxRightStageWidth = Math.max(165, Math.floor((usableWidth - bearWidth) * (1 / 2.65)) - 10);
   const chalkboardWidth = Math.min(maxRightStageWidth, 240);
+  const traceShortcutWidth = Math.round(chalkboardWidth * 0.6);
+  const traceShortcutHeight = Math.round(stageHeight * 0.4);
+  const traceImageSize = Math.round((traceShortcutHeight - 5) * 0.78);
   const letterFontSize = Math.round(stageHeight * 0.48);
   const smallLetterFontSize = Math.round(stageHeight * 0.33);
 
@@ -556,6 +497,7 @@ export default function LearnAbcdScreen() {
   const loaderAssets = Array.from(
     new Set([
       SPRITE_BLUE_TADDY_BEAR_ANIMATION_SPRITE,
+      DRAW_PAINT_BOARD_CUTOUT,
       backgroundImage,
       ...currentAlphabetLessons.flatMap((lesson) =>
         lesson.rewardSprite
@@ -576,29 +518,73 @@ export default function LearnAbcdScreen() {
         <Image source={backgroundImage} style={StyleSheet.absoluteFill} contentFit="cover" />
 
         <SafeAreaView style={styles.safeArea} edges={['top', 'right', 'bottom', 'left']}>
-          {/* Top Corner Back Button & Compact Pill */}
+          {/* Top Corner Back Button, Compact Pill & Top-Right Trace Shortcut */}
           <View style={styles.topCornerRow}>
-            <Button3D
-              backgroundColor="#00D8FF"
-              shadowColor="#00B5D6"
-              depth={4}
-              borderRadius={22}
-              onPress={triggerInteraction(() => router.back(), 'click')}
-              containerStyle={styles.backButtonContainer}
-              innerStyle={styles.backButtonInner}
-            >
-              <Ionicons name="arrow-back" size={24} color="#000" />
-            </Button3D>
+            <View style={styles.topLeftGroup}>
+              <Button3D
+                backgroundColor="#00D8FF"
+                shadowColor="#00B5D6"
+                depth={4}
+                borderRadius={22}
+                onPress={triggerInteraction(() => router.back(), 'click')}
+                containerStyle={styles.backButtonContainer}
+                innerStyle={styles.backButtonInner}
+              >
+                <Ionicons name="arrow-back" size={24} color="#000" />
+              </Button3D>
+
+              {!isFinished && (
+                <View style={styles.headerPill}>
+                  <Text style={styles.headerTitle}>{t('play_alphabets')}</Text>
+                  <View style={styles.progressBadge}>
+                    <Text style={styles.progressText}>
+                      {currentIndex + 1} / {currentAlphabetLessons.length}
+                    </Text>
+                  </View>
+                </View>
+              )}
+            </View>
 
             {!isFinished && (
-              <View style={styles.headerPill}>
-                <Text style={styles.headerTitle}>{t('play_alphabets')}</Text>
-                <View style={styles.progressBadge}>
-                  <Text style={styles.progressText}>
-                    {currentIndex + 1} / {currentAlphabetLessons.length}
+              <Button3D
+                backgroundColor="#FFF8E1"
+                shadowColor="#E0C370"
+                depth={5}
+                borderRadius={24}
+                onPress={() => {
+                  triggerInteraction('click');
+                  stopSpeaking();
+                  stopListening();
+                  if (activeRewardAudioRef.current !== undefined) {
+                    stopSoundEffect(activeRewardAudioRef.current);
+                  }
+                  router.push({
+                    pathname: '/games/trace-letter',
+                    params: {
+                      lang: isBengaliLearning ? 'bengali' : 'english',
+                      index: String(currentIndex),
+                    },
+                  });
+                }}
+                containerStyle={[
+                  styles.traceShortcutContainer,
+                  { width: traceShortcutWidth, height: traceShortcutHeight },
+                ]}
+                innerStyle={styles.traceShortcutInner}
+              >
+                <Animated.View style={animatedTraceImageStyle}>
+                  <Image
+                    source={DRAW_PAINT_BOARD_CUTOUT}
+                    style={{ width: traceImageSize, height: traceImageSize }}
+                    contentFit="contain"
+                  />
+                </Animated.View>
+                <View style={styles.traceShortcutBadge}>
+                  <Text style={styles.traceShortcutLetter} numberOfLines={1}>
+                    {currentLesson.letter}
                   </Text>
                 </View>
-              </View>
+              </Button3D>
             )}
           </View>
 
@@ -790,10 +776,42 @@ const styles = StyleSheet.create({
   },
   topCornerRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     marginLeft: -2,
     marginTop: -2,
+  },
+  topLeftGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  traceShortcutContainer: {
+    flexShrink: 0,
+  },
+  traceShortcutInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    gap: 8,
+    borderWidth: 2.5,
+    borderColor: '#FFE082',
+  },
+  traceShortcutBadge: {
+    minWidth: 34,
+    height: 34,
+    paddingHorizontal: 7,
+    borderRadius: 14,
+    backgroundColor: '#FF9800',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  traceShortcutLetter: {
+    fontFamily: AppFonts.Mogra,
+    fontWeight: 'normal',
+    fontSize: 19,
+    color: '#FFFFFF',
+    lineHeight: 24,
   },
   backButtonContainer: {
     width: 40,
@@ -909,25 +927,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
-  },
-  arrowNavBtnContainer: {
-    width: 92,
-    height: 58,
-  },
-  arrowNavBtnInner: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-  },
-  arrowNavBtnFrozen: {
-    opacity: 0.78,
-  },
-  arrowNavLetter: {
-    fontFamily: AppFonts.Mogra,
-    fontSize: 22,
-    lineHeight: 28,
   },
   btnIcon: {
     marginRight: 8,

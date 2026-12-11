@@ -6,7 +6,18 @@ import { translateText } from '@/utils/i18n';
 
 export type LocalizedText = { en: string; bn?: string };
 
+const CHUNK_PAUSE_MS = 220;
+
 let activeSpeechCount = 0;
+let currentSpeechSession = 0;
+let pendingPauseTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearPendingPauseTimer() {
+  if (pendingPauseTimer) {
+    clearTimeout(pendingPauseTimer);
+    pendingPauseTimer = null;
+  }
+}
 
 /**
  * Returns whether speech synthesis (TTS) is currently active.
@@ -16,6 +27,8 @@ export const isSpeechActive = (): boolean => activeSpeechCount > 0;
 
 /**
  * Utility to convert text to speech using Expo Speech.
+ * Supports `||` separators inside strings to insert a clean program-controlled breath pause
+ * between tutor instructions and target alphabets across Android/iOS TTS engines.
  *
  * @param text The string of text to be spoken, or a LocalizedText object containing both languages.
  * @param options Optional overrides for pitch, rate, language, volume, etc.
@@ -25,7 +38,9 @@ export const speakText = (
   options?: Speech.SpeechOptions,
 ): Promise<void> => {
   return new Promise((resolve) => {
-    // Stop any currently speaking text to ensure immediate feedback
+    currentSpeechSession++;
+    const sessionId = currentSpeechSession;
+    clearPendingPauseTimer();
     Speech.stop();
 
     const motherTongue = useUserStore.getState().motherTongue;
@@ -39,42 +54,89 @@ export const speakText = (
     }
 
     const speechLanguage = options?.language ?? (motherTongue === 'bn' ? 'bn-IN' : 'en-US');
+    const chunks = translatedText
+      .split('||')
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+
+    if (chunks.length === 0) {
+      resolve();
+      return;
+    }
 
     activeSpeechCount++;
+    let settled = false;
 
-    const cleanup = () => {
+    const finishSession = (triggerDoneCallback: boolean, errorArg?: Error) => {
+      if (settled) return;
+      settled = true;
       activeSpeechCount = Math.max(0, activeSpeechCount - 1);
+      if (triggerDoneCallback && options?.onDone) {
+        (options.onDone as () => void)();
+      } else if (errorArg && options?.onError) {
+        (options.onError as (err: Error) => void)(errorArg);
+      }
+      resolve();
     };
 
-    Speech.speak(translatedText, {
-      pitch: 1.0, // 1.0 is normal pitch
-      rate: 1.0, // 1.0 is normal speed
-      volume: options?.volume ?? Math.max(0.0, Math.min(1.0, voiceVolume)),
-      ...options,
-      language: speechLanguage,
-      onDone: () => {
-        cleanup();
-        if (options?.onDone) (options.onDone as any)();
-        resolve();
-      },
-      onStopped: () => {
-        cleanup();
-        if (options?.onStopped) (options.onStopped as any)();
-        resolve();
-      },
-      onError: (error) => {
-        cleanup();
-        if (options?.onError) (options.onError as any)(error);
-        resolve(); // Resolve anyway so dependent logic isn't permanently blocked
-      },
-    });
+    const speakChunk = (chunkIndex: number) => {
+      if (sessionId !== currentSpeechSession) {
+        if (!settled) {
+          settled = true;
+          activeSpeechCount = Math.max(0, activeSpeechCount - 1);
+          if (options?.onStopped) (options.onStopped as () => void)();
+          resolve();
+        }
+        return;
+      }
+
+      const isLastChunk = chunkIndex >= chunks.length - 1;
+
+      Speech.speak(chunks[chunkIndex], {
+        pitch: 1.0,
+        rate: 1.0,
+        volume: options?.volume ?? Math.max(0.0, Math.min(1.0, voiceVolume)),
+        ...options,
+        language: speechLanguage,
+        onDone: () => {
+          if (sessionId !== currentSpeechSession) {
+            finishSession(false);
+            return;
+          }
+          if (isLastChunk) {
+            finishSession(true);
+            return;
+          }
+          clearPendingPauseTimer();
+          pendingPauseTimer = setTimeout(() => {
+            pendingPauseTimer = null;
+            speakChunk(chunkIndex + 1);
+          }, CHUNK_PAUSE_MS);
+        },
+        onStopped: () => {
+          if (!settled) {
+            settled = true;
+            activeSpeechCount = Math.max(0, activeSpeechCount - 1);
+            if (options?.onStopped) (options.onStopped as () => void)();
+            resolve();
+          }
+        },
+        onError: (error) => {
+          finishSession(false, error);
+        },
+      });
+    };
+
+    speakChunk(0);
   });
 };
 
 /**
- * Stop any ongoing speech immediately.
+ * Stop any ongoing speech (and pending multi-chunk pauses) immediately.
  */
 export const stopSpeaking = () => {
+  currentSpeechSession++;
+  clearPendingPauseTimer();
   activeSpeechCount = 0;
   Speech.stop();
 };

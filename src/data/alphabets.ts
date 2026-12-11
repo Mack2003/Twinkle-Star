@@ -67,6 +67,8 @@ export interface LessonSpriteConfig {
 
 export interface AlphabetLesson {
   letter: string;
+  /** Optional spoken name for TTS when bare glyph is ambiguous or silent (e.g. 'হ্রস্ব ই') */
+  spokenLetter?: string;
   /** Optional grouping category used for Bengali vowels vs consonants */
   category?: 'vowel' | 'consonant';
   openingSpeech: LocalizedText;

@@ -73,5 +73,13 @@
   "hear_the_word": "শব্দটি শোনো",
   "loading_balloon_pop": "বাবল পপ লোড হচ্ছে...",
   "vowels": "স্বরবর্ণ",
-  "consonants": "ব্যঞ্জনবর্ণ"
+  "consonants": "ব্যঞ্জনবর্ণ",
+  "draw_alphabets": "অক্ষর আঁকো",
+  "draw_english_alphabets": "ইংরেজি অক্ষর আঁকো",
+  "draw_english_alphabets_subtitle": "A, B, C... দাগের ওপর দিয়ে আঁকো!",
+  "draw_bengali_alphabets": "বাংলা অক্ষর আঁকো",
+  "draw_bengali_alphabets_subtitle": "অ, আ, ই... দাগের ওপর দিয়ে আঁকো!",
+  "trace_over_the_letter": "অক্ষরের দাগের ওপর দিয়ে আঁকো!",
+  "confirm": "নিশ্চিত করো",
+  "clear": "মুছো"
 }
